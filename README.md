@@ -17,6 +17,7 @@
 | [`derive-from-source`](skills/derive-from-source/SKILL.md) | Replaces hardcoded mirrors with validated loads from their owning source. |
 | [`compact-agent-skill`](skills/compact-agent-skill/SKILL.md) | Compacts skills and rules without dropping triggers, polarity, literals, or recovery branches. |
 | [`aligns-contracts`](skills/aligns-contracts/SKILL.md) | Requires agents to read, create, and revise `aligns-contracts.yaml` in every code folder. |
+| [`solver-first-reasoning`](skills/solver-first-reasoning/SKILL.md) | Routes exact math, constraints, and verification to executable solvers with external falsification. |
 
 ## Rules
 
