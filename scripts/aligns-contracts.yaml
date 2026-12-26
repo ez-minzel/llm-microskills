@@ -28,13 +28,13 @@ scripts:
     message: scripts.diagnostic_message
     exit_code: 1..1
 
-validates_skills:
+validates-skills:
   # Module variables
   REPOSITORY_ROOT: scripts.path_string
   SKILLS_ROOT: scripts.path_string
   NAME_PATTERN: _
   FRONTMATTER_KEY_PATTERN: _
-  FORBIDDEN_LINEBREAKS: [validates_skills.forbidden_linebreak, ...5]
+  FORBIDDEN_LINEBREAKS: [validates-skills.forbidden_linebreak, ...5]
   ALLOWED_SKILL_FILES: ['SKILL\.md', ...1]
   MAXIMUM_NAME_LENGTH: 64..64
   MAXIMUM_DESCRIPTION_LENGTH: 1024..1024
@@ -44,7 +44,7 @@ validates_skills:
   forbidden_linebreak: "."
   skill_name_pattern: "[a-z0-9]+(-[a-z0-9]+)*"
   skill_name_length: '[a-z0-9\-]{1,64}'
-  skill_name: validates_skills.skill_name_pattern & validates_skills.skill_name_length
+  skill_name: validates-skills.skill_name_pattern & validates-skills.skill_name_length
   skill_description: '[^\r\n]{1,1024}'
   quote_char: '"|'''
 
@@ -58,7 +58,7 @@ validates_skills:
     name: scripts.single_line_text
     description: scripts.single_line_text
     license: '[^\r\n]{0,256}'
-    metadata: validates_skills.frontmatter_map
+    metadata: validates-skills.frontmatter_map
     body: scripts.utf8_text
 
   # Functions
@@ -68,8 +68,8 @@ validates_skills:
       key_name: scripts.non_empty_text
     variables:
       value: scripts.single_line_text
-      quote?: validates_skills.quote_char
-    exceptions: [validates_skills.Validation_Error]
+      quote?: validates-skills.quote_char
+    exceptions: [validates-skills.Validation_Error]
     returns: [scripts.single_line_text]
 
   parsed_frontmatter:
@@ -78,17 +78,17 @@ validates_skills:
     variables:
       normalized_text: scripts.utf8_text
       sections: [scripts.utf8_text, ...1..2]
-      top_entries: validates_skills.frontmatter_map
-      nested_metadata: validates_skills.frontmatter_map
-    exceptions: [validates_skills.Validation_Error]
-    returns: [validates_skills.Skill_Metadata]
+      top_entries: validates-skills.frontmatter_map
+      nested_metadata: validates-skills.frontmatter_map
+    exceptions: [validates-skills.Validation_Error]
+    returns: [validates-skills.Skill_Metadata]
 
   parsed_frontmatter_block:
     arguments:
       block: scripts.utf8_text
     variables:
-      top_entries: validates_skills.frontmatter_map
-      nested_metadata: validates_skills.frontmatter_map
+      top_entries: validates-skills.frontmatter_map
+      nested_metadata: validates-skills.frontmatter_map
       seen_top_keys: [scripts.non_empty_text, ...]
       active_section: "(metadata)?"
       line: scripts.single_line_text
@@ -98,8 +98,8 @@ validates_skills:
       raw_value: scripts.single_line_text
       clean_key: scripts.non_empty_text
       clean_value: scripts.single_line_text
-    exceptions: [validates_skills.Validation_Error]
-    returns: [[validates_skills.frontmatter_map, validates_skills.frontmatter_map]]
+    exceptions: [validates-skills.Validation_Error]
+    returns: [[validates-skills.frontmatter_map, validates-skills.frontmatter_map]]
 
   is_valid_name:
     arguments:
@@ -134,14 +134,14 @@ validates_skills:
       extra_entries: [scripts.non_empty_text, ...]
       extras?: scripts.non_empty_text
       raw_text?: scripts.utf8_text
-      metadata?: validates_skills.Skill_Metadata
+      metadata?: validates-skills.Skill_Metadata
     exceptions: []
     returns: [[scripts.diagnostic_message, ...]]
 
   collected_metadata_issues:
     arguments:
       directory_name: scripts.non_empty_text
-      skill_metadata: validates_skills.Skill_Metadata
+      skill_metadata: validates-skills.Skill_Metadata
     variables:
       issues: [scripts.diagnostic_message, ...]
     exceptions: []
@@ -159,7 +159,7 @@ validates_skills:
     exceptions: []
     returns: [scripts.exit_code]
 
-generates_docs_data:
+generates-docs-data:
   # Module variables
   REPOSITORY_ROOT: scripts.path_string
   RULES_ROOT: scripts.path_string
@@ -179,33 +179,33 @@ generates_docs_data:
   output_file_name: 'rules\.json|skills\.json'
   rule_relative_path: 'rules/[a-z0-9]+(-[a-z0-9]+)*\.md'
   skill_relative_path: 'skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md'
-  relative_source_path: generates_docs_data.rule_relative_path | generates_docs_data.skill_relative_path
+  relative_source_path: generates-docs-data.rule_relative_path | generates-docs-data.skill_relative_path
   rule_blob_url: 'https://github\.com/ez-minzel/llm-microskills/blob/main/rules/[a-z0-9]+(-[a-z0-9]+)*\.md'
   skill_blob_url: 'https://github\.com/ez-minzel/llm-microskills/blob/main/skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md'
-  github_blob_url: generates_docs_data.rule_blob_url | generates_docs_data.skill_blob_url
-  source_tuple: [scripts.non_empty_text, generates_docs_data.relative_source_path, scripts.path_string]
+  github_blob_url: generates-docs-data.rule_blob_url | generates-docs-data.skill_blob_url
+  source_tuple: [scripts.non_empty_text, generates-docs-data.relative_source_path, scripts.path_string]
 
   catalog_entry:
     ...docs.template_card_item:
-    bytes: generates_docs_data.byte_count
-    url: generates_docs_data.github_blob_url
+    bytes: generates-docs-data.byte_count
+    url: generates-docs-data.github_blob_url
 
-  catalog_entries: [generates_docs_data.catalog_entry, ...]
+  catalog_entries: [generates-docs-data.catalog_entry, ...]
 
   token_count_entry:
-    sha256: generates_docs_data.sha256_hex
-    tokens: generates_docs_data.non_negative_int
+    sha256: generates-docs-data.sha256_hex
+    tokens: generates-docs-data.non_negative_int
 
   token_counts_map:
-    'rules/[a-z0-9]+(-[a-z0-9]+)*\.md': generates_docs_data.token_count_entry
-    'skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md': generates_docs_data.token_count_entry
+    'rules/[a-z0-9]+(-[a-z0-9]+)*\.md': generates-docs-data.token_count_entry
+    'skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md': generates-docs-data.token_count_entry
 
   token_counts_cache:
-    counts: generates_docs_data.token_counts_map
+    counts: generates-docs-data.token_counts_map
 
   cli_arguments:
     refresh_tokens: scripts.bool
-    model: scripts.empty_text | generates_docs_data.gemini_model_id
+    model: scripts.empty_text | generates-docs-data.gemini_model_id
 
   runtime_error:
     message: scripts.diagnostic_message
@@ -228,7 +228,7 @@ generates_docs_data:
       validator_path: scripts.path_string
       spec: _ | null
       module: _
-    exceptions: [generates_docs_data.runtime_error]
+    exceptions: [generates-docs-data.runtime_error]
     returns: [_]
 
   is_safe_subpath:
@@ -241,11 +241,11 @@ generates_docs_data:
 
   encoded_blob_url:
     arguments:
-      relative_url_path: generates_docs_data.relative_source_path
+      relative_url_path: generates-docs-data.relative_source_path
     variables:
       encoded_segments: [scripts.non_empty_text, ...+]
     exceptions: []
-    returns: [generates_docs_data.github_blob_url]
+    returns: [generates-docs-data.github_blob_url]
 
   frontmatter_section:
     arguments:
@@ -258,10 +258,10 @@ generates_docs_data:
   ensured_source_root:
     arguments:
       root_path: scripts.path_string
-      label: generates_docs_data.source_label
+      label: generates-docs-data.source_label
       validator_module: _
     variables: {}
-    exceptions: [validates_skills.Validation_Error]
+    exceptions: [validates-skills.Validation_Error]
     returns: [scripts.bool]
 
   ensured_output_directory:
@@ -269,13 +269,13 @@ generates_docs_data:
       validator_module: _
     variables:
       directory: scripts.path_string
-    exceptions: [validates_skills.Validation_Error]
+    exceptions: [validates-skills.Validation_Error]
     returns: [null]
 
   write_json_file_atomically:
     arguments:
       target_path: scripts.path_string
-      payload: generates_docs_data.token_counts_cache | generates_docs_data.catalog_entries
+      payload: generates-docs-data.token_counts_cache | generates-docs-data.catalog_entries
       validator_module: _
       allowed_root?: scripts.path_string | null
     variables:
@@ -283,16 +283,16 @@ generates_docs_data:
       parent_dir: scripts.path_string
       encoded_json: scripts.utf8_text
       temp_path: scripts.path_string | null
-    exceptions: [validates_skills.Validation_Error]
+    exceptions: [validates-skills.Validation_Error]
     returns: [null]
 
   write_json_atomically:
     arguments:
-      file_name: generates_docs_data.output_file_name
-      payload: generates_docs_data.catalog_entries
+      file_name: generates-docs-data.output_file_name
+      payload: generates-docs-data.catalog_entries
       validator_module: _
     variables: {}
-    exceptions: [validates_skills.Validation_Error]
+    exceptions: [validates-skills.Validation_Error]
     returns: [null]
 
   text_digest:
@@ -300,7 +300,7 @@ generates_docs_data:
       normalized_text: scripts.utf8_text
     variables: {}
     exceptions: []
-    returns: [generates_docs_data.sha256_hex]
+    returns: [generates-docs-data.sha256_hex]
 
   is_valid_token_count:
     arguments:
@@ -313,14 +313,14 @@ generates_docs_data:
     arguments:
       validator_module: _
     variables:
-      data?: generates_docs_data.token_counts_cache
-    exceptions: [validates_skills.Validation_Error]
-    returns: [generates_docs_data.token_counts_cache]
+      data?: generates-docs-data.token_counts_cache
+    exceptions: [validates-skills.Validation_Error]
+    returns: [generates-docs-data.token_counts_cache]
 
   counted_gemini_tokens:
     arguments:
       normalized_text: scripts.utf8_text
-      model: generates_docs_data.gemini_model_id
+      model: generates-docs-data.gemini_model_id
       api_key: scripts.non_empty_text
       validator_module: _
     variables:
@@ -329,96 +329,96 @@ generates_docs_data:
       request: _
       opener: _
       payload: _
-      token_count: generates_docs_data.non_negative_int
-    exceptions: [validates_skills.Validation_Error]
-    returns: [generates_docs_data.non_negative_int]
+      token_count: generates-docs-data.non_negative_int
+    exceptions: [validates-skills.Validation_Error]
+    returns: [generates-docs-data.non_negative_int]
 
   refreshed_token_cache:
     arguments:
-      sources: [generates_docs_data.source_tuple, ...]
-      model: generates_docs_data.gemini_model_id
+      sources: [generates-docs-data.source_tuple, ...]
+      model: generates-docs-data.gemini_model_id
       validator_module: _
     variables:
       api_key: scripts.non_empty_text
-      updated_counts: generates_docs_data.token_counts_map
+      updated_counts: generates-docs-data.token_counts_map
       normalized_text?: scripts.utf8_text
-    exceptions: [validates_skills.Validation_Error]
-    returns: [generates_docs_data.token_counts_cache]
+    exceptions: [validates-skills.Validation_Error]
+    returns: [generates-docs-data.token_counts_cache]
 
   resolved_token_metrics:
     arguments:
-      relative_path: generates_docs_data.relative_source_path
+      relative_path: generates-docs-data.relative_source_path
       normalized_text: scripts.utf8_text
       raw_bytes: _
-      cache: generates_docs_data.token_counts_cache
+      cache: generates-docs-data.token_counts_cache
     variables:
-      counts: generates_docs_data.token_counts_map | null
-      entry: generates_docs_data.token_count_entry | null
-      digest: generates_docs_data.sha256_hex
+      counts: generates-docs-data.token_counts_map | null
+      entry: generates-docs-data.token_count_entry | null
+      digest: generates-docs-data.sha256_hex
     exceptions: []
-    returns: [[generates_docs_data.non_negative_int, scripts.bool]]
+    returns: [[generates-docs-data.non_negative_int, scripts.bool]]
 
   entry_payload:
     arguments:
-      source: generates_docs_data.source_tuple
-      cache: generates_docs_data.token_counts_cache
+      source: generates-docs-data.source_tuple
+      cache: generates-docs-data.token_counts_cache
       validator_module: _
     variables:
-      name: validates_skills.skill_name
-      relative_url_path: generates_docs_data.relative_source_path
+      name: validates-skills.skill_name
+      relative_url_path: generates-docs-data.relative_source_path
       file_path: scripts.path_string
       raw_bytes: _
       raw_text: scripts.utf8_text
-      line_count: generates_docs_data.non_negative_int
-      token_count: generates_docs_data.non_negative_int
+      line_count: generates-docs-data.non_negative_int
+      token_count: generates-docs-data.non_negative_int
       is_estimated: scripts.bool
       description: docs.description_text
       block: scripts.utf8_text | null
-      top_entries?: validates_skills.frontmatter_map
-    exceptions: [validates_skills.Validation_Error]
-    returns: [generates_docs_data.catalog_entry]
+      top_entries?: validates-skills.frontmatter_map
+    exceptions: [validates-skills.Validation_Error]
+    returns: [generates-docs-data.catalog_entry]
 
   rule_sources:
     arguments:
       validator_module: _
     variables:
-      sources: [generates_docs_data.source_tuple, ...]
+      sources: [generates-docs-data.source_tuple, ...]
       rule_file?: scripts.path_string
-    exceptions: [validates_skills.Validation_Error]
-    returns: [[generates_docs_data.source_tuple, ...]]
+    exceptions: [validates-skills.Validation_Error]
+    returns: [[generates-docs-data.source_tuple, ...]]
 
   skill_sources:
     arguments:
       validator_module: _
     variables:
-      sources: [generates_docs_data.source_tuple, ...]
+      sources: [generates-docs-data.source_tuple, ...]
       skill_dir?: scripts.path_string
       manifest?: scripts.path_string
-    exceptions: [validates_skills.Validation_Error]
-    returns: [[generates_docs_data.source_tuple, ...]]
+    exceptions: [validates-skills.Validation_Error]
+    returns: [[generates-docs-data.source_tuple, ...]]
 
   parsed_arguments:
     arguments: {}
     variables:
       parser: _
     exceptions: []
-    returns: [generates_docs_data.cli_arguments]
+    returns: [generates-docs-data.cli_arguments]
 
   main:
     arguments: {}
     variables:
-      args: generates_docs_data.cli_arguments
+      args: generates-docs-data.cli_arguments
       validator_module: _
-      rule_items: [generates_docs_data.source_tuple, ...]
-      skill_items: [generates_docs_data.source_tuple, ...]
-      cache: generates_docs_data.token_counts_cache
-      rules: generates_docs_data.catalog_entries
-      skills: generates_docs_data.catalog_entries
-      exact_count: generates_docs_data.non_negative_int
+      rule_items: [generates-docs-data.source_tuple, ...]
+      skill_items: [generates-docs-data.source_tuple, ...]
+      cache: generates-docs-data.token_counts_cache
+      rules: generates-docs-data.catalog_entries
+      skills: generates-docs-data.catalog_entries
+      exact_count: generates-docs-data.non_negative_int
     exceptions: []
     returns: [scripts.exit_code]
 
-resolves_harnesses:
+resolves-harnesses:
   # Module variables
   SUPPORTED_HARNESSES: [scripts.harness_name, ...9]
 
@@ -517,7 +517,7 @@ resolves_harnesses:
     exceptions: []
     returns: [[scripts.harness_name, ...+]]
 
-installs_skills_sh:
+installs-skills-sh:
   # Module variables
   SCRIPT_DIRECTORY: scripts.path_string
   REPOSITORY_ROOT: scripts.path_string
@@ -533,7 +533,7 @@ installs_skills_sh:
   OWNER_MARKER: scripts.owner_marker
   ACTIVE_TEMP_FILE: scripts.optional_path_string
   TARGET_HARNESSES: [scripts.target_harness, ...]
-  TARGET_SKILLS: [validates_skills.skill_name, ...]
+  TARGET_SKILLS: [validates-skills.skill_name, ...]
 
   # Types
   cli_flag: "--harnesses|--scope|--project-directory|--skills|--operation|--transfer-mode|--execution-mode|--help"
@@ -558,7 +558,7 @@ installs_skills_sh:
     variables:
       skill_directory?: scripts.path_string
     exceptions: []
-    returns: [[validates_skills.skill_name, ...]]
+    returns: [[validates-skills.skill_name, ...]]
 
   list_available_rules:
     arguments: {}
@@ -567,7 +567,7 @@ installs_skills_sh:
       rules_real?: scripts.path_string
       rule_real?: scripts.path_string
     exceptions: [scripts.diagnostic_exit]
-    returns: [[validates_skills.skill_name, ...]]
+    returns: [[validates-skills.skill_name, ...]]
 
   cleanup_temp_file:
     arguments: {}
@@ -585,7 +585,7 @@ installs_skills_sh:
 
   require_value:
     arguments:
-      option_name: installs_skills_sh.cli_flag
+      option_name: installs-skills-sh.cli_flag
       remaining_count: 1..1000
     variables: {}
     exceptions: [scripts.diagnostic_exit]
@@ -678,7 +678,7 @@ installs_skills_sh:
 
   write_cursor_rule:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       source_file: scripts.path_string
       target_root: scripts.path_string
     variables:
@@ -689,7 +689,7 @@ installs_skills_sh:
 
   remove_cursor_rule:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       source_file: scripts.path_string
       target_root: scripts.path_string
     variables:
@@ -700,7 +700,7 @@ installs_skills_sh:
 
   install_skill_directory:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       source_directory: scripts.path_string
       target_root: scripts.path_string
     variables:
@@ -710,7 +710,7 @@ installs_skills_sh:
 
   remove_skill_directory:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       target_root: scripts.path_string
     variables:
       target_path: scripts.path_string
@@ -720,7 +720,7 @@ installs_skills_sh:
   apply_skill_action:
     arguments:
       harness: scripts.target_harness
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       target_root: scripts.path_string
     variables:
       source_directory: scripts.path_string
@@ -738,7 +738,7 @@ installs_skills_sh:
     arguments: {}
     variables:
       skills_real: scripts.path_string
-      skill?: validates_skills.skill_name
+      skill?: validates-skills.skill_name
       source_dir?: scripts.path_string
       source_manifest?: scripts.path_string
       source_real?: scripts.path_string
@@ -748,7 +748,7 @@ installs_skills_sh:
   rule_target_file:
     arguments:
       harness: scripts.target_harness
-      rule_name: validates_skills.skill_name
+      rule_name: validates-skills.skill_name
       target_root: scripts.path_string
     variables: {}
     exceptions: []
@@ -757,7 +757,7 @@ installs_skills_sh:
   write_rule_file:
     arguments:
       harness: scripts.target_harness
-      rule_name: validates_skills.skill_name
+      rule_name: validates-skills.skill_name
       source_file: scripts.path_string
       target_file: scripts.path_string
     variables:
@@ -769,7 +769,7 @@ installs_skills_sh:
   apply_rule_action:
     arguments:
       harness: scripts.target_harness
-      rule_name: validates_skills.skill_name
+      rule_name: validates-skills.skill_name
       target_root: scripts.path_string
     variables:
       source_file: scripts.path_string
@@ -782,9 +782,9 @@ installs_skills_sh:
     arguments:
       harness: scripts.target_harness
       rule_root: scripts.optional_path_string
-      rule_names: [validates_skills.skill_name, ...]
+      rule_names: [validates-skills.skill_name, ...]
     variables:
-      rule_name?: validates_skills.skill_name
+      rule_name?: validates-skills.skill_name
     exceptions: [scripts.diagnostic_exit]
     returns: [null]
 
@@ -792,13 +792,13 @@ installs_skills_sh:
     arguments:
       argv: [scripts.single_line_text, ...]
     variables:
-      target_rules: [validates_skills.skill_name, ...]
-      rule_name?: validates_skills.skill_name
+      target_rules: [validates-skills.skill_name, ...]
+      rule_name?: validates-skills.skill_name
       newline: '\n'
       seen_roots: scripts.utf8_text
       seen_rule_roots: scripts.utf8_text
       harness?: scripts.target_harness
-      skill?: validates_skills.skill_name
+      skill?: validates-skills.skill_name
       target_root?: scripts.path_string
       target_key?: scripts.path_string
       rule_root?: scripts.optional_path_string
@@ -806,7 +806,7 @@ installs_skills_sh:
     exceptions: [scripts.diagnostic_exit]
     returns: [null]
 
-installs_skills_ps1:
+installs-skills-ps1:
   # Script parameters and module variables
   Harnesses: [scripts.single_line_text, ...]
   Scope: scripts.scope_option
@@ -824,9 +824,9 @@ installs_skills_ps1:
   UTF8_NO_BOM: _
   PATH_COMPARER: _
   target_harnesses: [scripts.target_harness, ...]
-  target_skills: [validates_skills.skill_name, ...]
+  target_skills: [validates-skills.skill_name, ...]
   has_skill_filter: scripts.bool
-  target_rules: [validates_skills.skill_name, ...]
+  target_rules: [validates-skills.skill_name, ...]
   seen_roots: _
   seen_rule_roots: _
 
@@ -933,13 +933,13 @@ installs_skills_ps1:
     arguments: {}
     variables: {}
     exceptions: [scripts.diagnostic_exit]
-    returns: [[validates_skills.skill_name, ...]]
+    returns: [[validates-skills.skill_name, ...]]
 
   available_rules:
     arguments: {}
     variables: {}
     exceptions: [scripts.diagnostic_exit]
-    returns: [[validates_skills.skill_name, ...]]
+    returns: [[validates-skills.skill_name, ...]]
 
   config_home:
     arguments: {}
@@ -1025,7 +1025,7 @@ installs_skills_ps1:
       first?: "."
       last?: "."
     exceptions: []
-    returns: [installs_skills_ps1.markdown_parts]
+    returns: [installs-skills-ps1.markdown_parts]
 
   yaml_double_quoted:
     arguments:
@@ -1040,7 +1040,7 @@ installs_skills_ps1:
       source_file: scripts.path_string
       always_apply?: scripts.bool
     variables:
-      parts: installs_skills_ps1.markdown_parts
+      parts: installs-skills-ps1.markdown_parts
       quoted_desc: scripts.non_empty_text
       flag: "true|false"
     exceptions: []
@@ -1051,7 +1051,7 @@ installs_skills_ps1:
       harness: scripts.target_harness
       source_file: scripts.path_string
     variables:
-      parts: installs_skills_ps1.markdown_parts
+      parts: installs-skills-ps1.markdown_parts
       quoted_desc: scripts.non_empty_text
     exceptions: []
     returns: [scripts.utf8_text]
@@ -1059,7 +1059,7 @@ installs_skills_ps1:
   rule_target_file:
     arguments:
       harness: scripts.target_harness
-      rule_name: validates_skills.skill_name
+      rule_name: validates-skills.skill_name
       rule_root: scripts.path_string
     variables: {}
     exceptions: []
@@ -1068,7 +1068,7 @@ installs_skills_ps1:
   apply_rule_action:
     arguments:
       harness: scripts.target_harness
-      rule_name: validates_skills.skill_name
+      rule_name: validates-skills.skill_name
       rule_root: scripts.path_string
     variables:
       source_file: scripts.path_string
@@ -1079,7 +1079,7 @@ installs_skills_ps1:
 
   write_cursor_rule:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       source_file: scripts.path_string
       target_root: scripts.path_string
     variables:
@@ -1090,7 +1090,7 @@ installs_skills_ps1:
 
   remove_cursor_rule:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       source_file: scripts.path_string
       target_root: scripts.path_string
     variables:
@@ -1101,7 +1101,7 @@ installs_skills_ps1:
 
   install_skill_directory:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       source_directory: scripts.path_string
       target_root: scripts.path_string
     variables:
@@ -1112,7 +1112,7 @@ installs_skills_ps1:
 
   remove_skill_directory:
     arguments:
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       target_root: scripts.path_string
     variables:
       target_path: scripts.path_string
@@ -1122,7 +1122,7 @@ installs_skills_ps1:
   apply_skill_action:
     arguments:
       harness: scripts.target_harness
-      skill_name: validates_skills.skill_name
+      skill_name: validates-skills.skill_name
       target_root: scripts.path_string
     variables:
       source_directory: scripts.path_string
@@ -1150,8 +1150,8 @@ installs_skills_ps1:
     arguments: {}
     variables:
       requested_skills: [scripts.non_empty_text, ...]
-      skill_name?: validates_skills.skill_name
+      skill_name?: validates-skills.skill_name
       source_dir?: scripts.path_string
       manifest_path?: scripts.path_string
     exceptions: [scripts.diagnostic_exit]
-    returns: [[validates_skills.skill_name, ...]]
+    returns: [[validates-skills.skill_name, ...]]

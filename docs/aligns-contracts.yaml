@@ -49,7 +49,7 @@ docs:
     copy_button_min_width_px: 72..72
     copy_button_states: [docs.copy_button_state, ...2]
 
-default_layout:
+default-layout:
   # _layouts/default.html template context
   page_context:
     title?: docs.title_text
@@ -72,22 +72,22 @@ default_layout:
   utf8_text: '(.|\r|\n)*'
 
   dom_element:
-    textContent: default_layout.utf8_text | null
+    textContent: default-layout.utf8_text | null
 
   copy_button_element:
-    ...default_layout.dom_element:
+    ...default-layout.dom_element:
     dataset:
       state?: docs.copy_button_state
 
-  status: default_layout.dom_element | null
-  buttons: [default_layout.copy_button_element, ...]
+  status: default-layout.dom_element | null
+  buttons: [default-layout.copy_button_element, ...]
   timers: _
   sequences: _
 
   # Inline clipboard script functions
   select_target_text:
     arguments:
-      target: default_layout.dom_element | null
+      target: default-layout.dom_element | null
     variables:
       range?: _
       selection?: _
@@ -96,31 +96,31 @@ default_layout:
 
   reset_button:
     arguments:
-      button: default_layout.copy_button_element
+      button: default-layout.copy_button_element
     variables: {}
     exceptions: []
     returns: [null]
 
   mark_result:
     arguments:
-      button: default_layout.copy_button_element
+      button: default-layout.copy_button_element
       state: docs.copy_button_state
-      label: default_layout.copy_result_label
-      message: default_layout.copy_status_message
+      label: default-layout.copy_result_label
+      message: default-layout.copy_status_message
     variables:
-      previous_timer: default_layout.timer_id | null
-      timer_id: default_layout.timer_id
+      previous_timer: default-layout.timer_id | null
+      timer_id: default-layout.timer_id
     exceptions: []
     returns: [null]
 
   handle_copy_click:
     arguments:
-      button: default_layout.copy_button_element
+      button: default-layout.copy_button_element
     variables:
-      sequence: default_layout.sequence_id
+      sequence: default-layout.sequence_id
       target_id: docs.copy_target_id | null
-      target: default_layout.dom_element | null
-      command_text?: default_layout.utf8_text
+      target: default-layout.dom_element | null
+      command_text?: default-layout.utf8_text
       clipboard?: _ | null
       copy_promise?: _ | null
     exceptions: []
