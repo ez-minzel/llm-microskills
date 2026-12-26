@@ -1,0 +1,15 @@
+{
+  "name": "llm-microskills",
+  "description": "Compact Agent Skills that fix documented LLM failure modes and compose cleanly.",
+  "owner": {
+    "name": "ez-minzel",
+    "url": "https://github.com/ez-minzel"
+  },
+  "plugins": [
+    {
+      "name": "llm-microskills",
+      "source": "./",
+      "description": "Compact Agent Skills that fix documented LLM failure modes and compose cleanly."
+    }
+  ]
+}

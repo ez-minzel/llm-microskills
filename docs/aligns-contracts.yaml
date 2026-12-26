@@ -1,0 +1,127 @@
+docs:
+  # Core types for handwritten docs sources
+  bool: true | false
+  non_negative_int: 0..10000000
+  byte_count: 0..10485760
+  kebab_pattern: "[a-z0-9]+(-[a-z0-9]+)*"
+  kebab_length: '[a-z0-9\-]{1,64}'
+  kebab_name: docs.kebab_pattern & docs.kebab_length
+  title_text: '[^\r\n]{1,120}'
+  site_description: '[^\r\n]{1,300}'
+  description_text: '[^\r\n]{0,1024}'
+  https_url: 'https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~/%\-]+)?'
+  section_id: "main|rules|skills|install"
+  copy_target_id: "cmd-cli|cmd-cli-selected|cmd-claude|cmd-bash-preview|cmd-bash-install|cmd-bash-remove|cmd-pwsh-preview|cmd-pwsh-install|cmd-pwsh-remove"
+  copy_button_state: "copied|error"
+  copy_button_label: "Copy|Copied|Select"
+
+  # _config.yml
+  kramdown_config:
+    input: "GFM"
+
+  site_config:
+    title: docs.title_text
+    description: docs.site_description
+    markdown: "kramdown"
+    kramdown: docs.kramdown_config
+    exclude: ['aligns-contracts\.yaml', ...+]
+
+  # index.md Liquid template inputs and frontmatter
+  template_card_item:
+    name: docs.kebab_name
+    description: docs.description_text
+    lines: docs.non_negative_int
+    bytes: docs.byte_count
+    tokens: docs.non_negative_int
+    is_estimated: docs.bool
+    url: docs.https_url
+
+  index_frontmatter:
+    layout: "default"
+    title?: docs.title_text
+    description?: docs.site_description
+
+  # styles.css layout invariants
+  styles_invariants:
+    max_width_px: 960..960
+    mobile_breakpoint_px: 640..640
+    min_touch_target_px: 44..44
+    copy_button_min_width_px: 72..72
+    copy_button_states: [docs.copy_button_state, ...2]
+
+default_layout:
+  # _layouts/default.html template context
+  page_context:
+    title?: docs.title_text
+    description?: docs.site_description
+    layout: "default"
+
+  site_context:
+    title: docs.title_text
+    description: docs.site_description
+    data:
+      rules: [docs.template_card_item, ...]
+      skills: [docs.template_card_item, ...]
+
+  # Inline clipboard script types and module variables
+  timer_id: 0..2147483647
+  sequence_id: 1..2147483647
+  reset_delay_ms: 1800..1800
+  copy_result_label: "Copied|Select"
+  copy_status_message: 'Command copied to clipboard\.|Copy unavailable\. Select command text manually\.|Copy failed\. Select command text manually\.'
+  utf8_text: '(.|\r|\n)*'
+
+  dom_element:
+    textContent: default_layout.utf8_text | null
+
+  copy_button_element:
+    ...default_layout.dom_element:
+    dataset:
+      state?: docs.copy_button_state
+
+  status: default_layout.dom_element | null
+  buttons: [default_layout.copy_button_element, ...]
+  timers: _
+  sequences: _
+
+  # Inline clipboard script functions
+  select_target_text:
+    arguments:
+      target: default_layout.dom_element | null
+    variables:
+      range?: _
+      selection?: _
+    exceptions: []
+    returns: [null]
+
+  reset_button:
+    arguments:
+      button: default_layout.copy_button_element
+    variables: {}
+    exceptions: []
+    returns: [null]
+
+  mark_result:
+    arguments:
+      button: default_layout.copy_button_element
+      state: docs.copy_button_state
+      label: default_layout.copy_result_label
+      message: default_layout.copy_status_message
+    variables:
+      previous_timer: default_layout.timer_id | null
+      timer_id: default_layout.timer_id
+    exceptions: []
+    returns: [null]
+
+  handle_copy_click:
+    arguments:
+      button: default_layout.copy_button_element
+    variables:
+      sequence: default_layout.sequence_id
+      target_id: docs.copy_target_id | null
+      target: default_layout.dom_element | null
+      command_text?: default_layout.utf8_text
+      clipboard?: _ | null
+      copy_promise?: _ | null
+    exceptions: []
+    returns: [null]

@@ -1,0 +1,1157 @@
+scripts:
+  # Shared types across scripts
+  bool: true | false
+  exit_code: 0..1
+  path_string: '[^\r\n]{1,4096}'
+  optional_path_string: '[^\r\n]{0,4096}'
+  empty_text: ""
+  non_empty_text: '[^\r\n]{1,4096}'
+  single_line_text: '[^\r\n]{0,4096}'
+  utf8_text: '(.|\r|\n)*'
+  diagnostic_message: '[^\r\n]+\. [^\r\n]+\.'
+  owner_marker: '\.llm-microskills-owner'
+
+  harness_name: "agents|antigravity|claude|codex|gemini|cursor|copilot|windsurf|opencode"
+  cursor_rules_harness: "cursor-rules"
+  target_harness: scripts.harness_name | scripts.cursor_rules_harness
+  harness_preset: "auto|all"
+  harness_csv: "(agents|antigravity|claude|codex|gemini|cursor|cursor-rules|copilot|windsurf|opencode)(,(agents|antigravity|claude|codex|gemini|cursor|cursor-rules|copilot|windsurf|opencode))*"
+  harnesses_option_text: scripts.harness_preset | scripts.harness_csv
+  skills_option_text: "([a-z0-9]+(-[a-z0-9]+)*(,[a-z0-9]+(-[a-z0-9]+)*)*)?"
+  scope_option: "user|project"
+  operation_option: "install|remove|list"
+  transfer_mode: "copy|link"
+  execution_mode: "apply|preview"
+  rule_extension: '\.(md|mdc|instructions\.md)'
+
+  diagnostic_exit:
+    message: scripts.diagnostic_message
+    exit_code: 1..1
+
+validates_skills:
+  # Module variables
+  REPOSITORY_ROOT: scripts.path_string
+  SKILLS_ROOT: scripts.path_string
+  NAME_PATTERN: _
+  FRONTMATTER_KEY_PATTERN: _
+  FORBIDDEN_LINEBREAKS: [validates_skills.forbidden_linebreak, ...5]
+  ALLOWED_SKILL_FILES: ['SKILL\.md', ...1]
+  MAXIMUM_NAME_LENGTH: 64..64
+  MAXIMUM_DESCRIPTION_LENGTH: 1024..1024
+  MAXIMUM_LICENSE_LENGTH: 256..256
+
+  # Types and structures
+  forbidden_linebreak: "."
+  skill_name_pattern: "[a-z0-9]+(-[a-z0-9]+)*"
+  skill_name_length: '[a-z0-9\-]{1,64}'
+  skill_name: validates_skills.skill_name_pattern & validates_skills.skill_name_length
+  skill_description: '[^\r\n]{1,1024}'
+  quote_char: '"|'''
+
+  frontmatter_map:
+    '[A-Za-z0-9_\-]+': scripts.single_line_text
+
+  Validation_Error:
+    message: scripts.diagnostic_message
+
+  Skill_Metadata:
+    name: scripts.single_line_text
+    description: scripts.single_line_text
+    license: '[^\r\n]{0,256}'
+    metadata: validates_skills.frontmatter_map
+    body: scripts.utf8_text
+
+  # Functions
+  unquoted_value:
+    arguments:
+      raw_value: scripts.single_line_text
+      key_name: scripts.non_empty_text
+    variables:
+      value: scripts.single_line_text
+      quote?: validates_skills.quote_char
+    exceptions: [validates_skills.Validation_Error]
+    returns: [scripts.single_line_text]
+
+  parsed_frontmatter:
+    arguments:
+      raw_text: scripts.utf8_text
+    variables:
+      normalized_text: scripts.utf8_text
+      sections: [scripts.utf8_text, ...1..2]
+      top_entries: validates_skills.frontmatter_map
+      nested_metadata: validates_skills.frontmatter_map
+    exceptions: [validates_skills.Validation_Error]
+    returns: [validates_skills.Skill_Metadata]
+
+  parsed_frontmatter_block:
+    arguments:
+      block: scripts.utf8_text
+    variables:
+      top_entries: validates_skills.frontmatter_map
+      nested_metadata: validates_skills.frontmatter_map
+      seen_top_keys: [scripts.non_empty_text, ...]
+      active_section: "(metadata)?"
+      line: scripts.single_line_text
+      stripped_line: scripts.single_line_text
+      is_indented: scripts.bool
+      key: scripts.single_line_text
+      raw_value: scripts.single_line_text
+      clean_key: scripts.non_empty_text
+      clean_value: scripts.single_line_text
+    exceptions: [validates_skills.Validation_Error]
+    returns: [[validates_skills.frontmatter_map, validates_skills.frontmatter_map]]
+
+  is_valid_name:
+    arguments:
+      skill_name: scripts.single_line_text
+    variables:
+      has_valid_pattern: scripts.bool
+      has_valid_length: scripts.bool
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_valid_description:
+    arguments:
+      description: scripts.single_line_text
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_within_skills_root:
+    arguments:
+      candidate: scripts.path_string
+      skills_root: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  validate_skill_directory:
+    arguments:
+      skill_directory: scripts.path_string
+    variables:
+      skills_root: scripts.path_string
+      manifest_file: scripts.path_string
+      extra_entries: [scripts.non_empty_text, ...]
+      extras?: scripts.non_empty_text
+      raw_text?: scripts.utf8_text
+      metadata?: validates_skills.Skill_Metadata
+    exceptions: []
+    returns: [[scripts.diagnostic_message, ...]]
+
+  collected_metadata_issues:
+    arguments:
+      directory_name: scripts.non_empty_text
+      skill_metadata: validates_skills.Skill_Metadata
+    variables:
+      issues: [scripts.diagnostic_message, ...]
+    exceptions: []
+    returns: [[scripts.diagnostic_message, ...]]
+
+  validate_repository:
+    arguments: {}
+    variables:
+      entries?: [scripts.path_string, ...]
+      entry?: scripts.path_string
+      skill_directories: [scripts.path_string, ...]
+      issues: [scripts.diagnostic_message, ...]
+      skill_directory?: scripts.path_string
+      skill_names?: scripts.non_empty_text
+    exceptions: []
+    returns: [scripts.exit_code]
+
+generates_docs_data:
+  # Module variables
+  REPOSITORY_ROOT: scripts.path_string
+  RULES_ROOT: scripts.path_string
+  SKILLS_ROOT: scripts.path_string
+  OUTPUT_ROOT: scripts.path_string
+  TOKEN_CACHE_PATH: scripts.path_string
+  BLOB_BASE: 'https://github\.com/ez-minzel/llm-microskills/blob/main'
+  GEMINI_API_BASE: 'https://generativelanguage\.googleapis\.com/v1beta/models'
+  MODEL_PATTERN: _
+
+  # Types and structures
+  non_negative_int: 0..10000000
+  byte_count: 0..10485760
+  sha256_hex: "[0-9a-f]{64}"
+  gemini_model_id: '[A-Za-z0-9._\-]+'
+  source_label: "rules/|skills/"
+  output_file_name: 'rules\.json|skills\.json'
+  rule_relative_path: 'rules/[a-z0-9]+(-[a-z0-9]+)*\.md'
+  skill_relative_path: 'skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md'
+  relative_source_path: generates_docs_data.rule_relative_path | generates_docs_data.skill_relative_path
+  rule_blob_url: 'https://github\.com/ez-minzel/llm-microskills/blob/main/rules/[a-z0-9]+(-[a-z0-9]+)*\.md'
+  skill_blob_url: 'https://github\.com/ez-minzel/llm-microskills/blob/main/skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md'
+  github_blob_url: generates_docs_data.rule_blob_url | generates_docs_data.skill_blob_url
+  source_tuple: [scripts.non_empty_text, generates_docs_data.relative_source_path, scripts.path_string]
+
+  catalog_entry:
+    ...docs.template_card_item:
+    bytes: generates_docs_data.byte_count
+    url: generates_docs_data.github_blob_url
+
+  catalog_entries: [generates_docs_data.catalog_entry, ...]
+
+  token_count_entry:
+    sha256: generates_docs_data.sha256_hex
+    tokens: generates_docs_data.non_negative_int
+
+  token_counts_map:
+    'rules/[a-z0-9]+(-[a-z0-9]+)*\.md': generates_docs_data.token_count_entry
+    'skills/[a-z0-9]+(-[a-z0-9]+)*/SKILL\.md': generates_docs_data.token_count_entry
+
+  token_counts_cache:
+    counts: generates_docs_data.token_counts_map
+
+  cli_arguments:
+    refresh_tokens: scripts.bool
+    model: scripts.empty_text | generates_docs_data.gemini_model_id
+
+  runtime_error:
+    message: scripts.diagnostic_message
+
+  No_Redirect_Handler: _
+
+  # Functions
+  has_symlink_in_chain:
+    arguments:
+      target_path: scripts.path_string
+      stop_root: scripts.path_string
+    variables:
+      current: scripts.path_string
+      stop_resolved: scripts.path_string
+    exceptions: []
+    returns: [scripts.bool]
+  loaded_validator_module:
+    arguments: {}
+    variables:
+      validator_path: scripts.path_string
+      spec: _ | null
+      module: _
+    exceptions: [generates_docs_data.runtime_error]
+    returns: [_]
+
+  is_safe_subpath:
+    arguments:
+      candidate: scripts.path_string
+      root: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  encoded_blob_url:
+    arguments:
+      relative_url_path: generates_docs_data.relative_source_path
+    variables:
+      encoded_segments: [scripts.non_empty_text, ...+]
+    exceptions: []
+    returns: [generates_docs_data.github_blob_url]
+
+  frontmatter_section:
+    arguments:
+      normalized_text: scripts.utf8_text
+    variables:
+      rest?: scripts.utf8_text
+    exceptions: []
+    returns: [scripts.utf8_text | null]
+
+  ensured_source_root:
+    arguments:
+      root_path: scripts.path_string
+      label: generates_docs_data.source_label
+      validator_module: _
+    variables: {}
+    exceptions: [validates_skills.Validation_Error]
+    returns: [scripts.bool]
+
+  ensured_output_directory:
+    arguments:
+      validator_module: _
+    variables:
+      directory: scripts.path_string
+    exceptions: [validates_skills.Validation_Error]
+    returns: [null]
+
+  write_json_file_atomically:
+    arguments:
+      target_path: scripts.path_string
+      payload: generates_docs_data.token_counts_cache | generates_docs_data.catalog_entries
+      validator_module: _
+      allowed_root?: scripts.path_string | null
+    variables:
+      root_boundary: scripts.path_string
+      parent_dir: scripts.path_string
+      encoded_json: scripts.utf8_text
+      temp_path: scripts.path_string | null
+    exceptions: [validates_skills.Validation_Error]
+    returns: [null]
+
+  write_json_atomically:
+    arguments:
+      file_name: generates_docs_data.output_file_name
+      payload: generates_docs_data.catalog_entries
+      validator_module: _
+    variables: {}
+    exceptions: [validates_skills.Validation_Error]
+    returns: [null]
+
+  text_digest:
+    arguments:
+      normalized_text: scripts.utf8_text
+    variables: {}
+    exceptions: []
+    returns: [generates_docs_data.sha256_hex]
+
+  is_valid_token_count:
+    arguments:
+      value: _
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  loaded_token_cache:
+    arguments:
+      validator_module: _
+    variables:
+      data?: generates_docs_data.token_counts_cache
+    exceptions: [validates_skills.Validation_Error]
+    returns: [generates_docs_data.token_counts_cache]
+
+  counted_gemini_tokens:
+    arguments:
+      normalized_text: scripts.utf8_text
+      model: generates_docs_data.gemini_model_id
+      api_key: scripts.non_empty_text
+      validator_module: _
+    variables:
+      url: docs.https_url
+      body: _
+      request: _
+      opener: _
+      payload: _
+      token_count: generates_docs_data.non_negative_int
+    exceptions: [validates_skills.Validation_Error]
+    returns: [generates_docs_data.non_negative_int]
+
+  refreshed_token_cache:
+    arguments:
+      sources: [generates_docs_data.source_tuple, ...]
+      model: generates_docs_data.gemini_model_id
+      validator_module: _
+    variables:
+      api_key: scripts.non_empty_text
+      updated_counts: generates_docs_data.token_counts_map
+      normalized_text?: scripts.utf8_text
+    exceptions: [validates_skills.Validation_Error]
+    returns: [generates_docs_data.token_counts_cache]
+
+  resolved_token_metrics:
+    arguments:
+      relative_path: generates_docs_data.relative_source_path
+      normalized_text: scripts.utf8_text
+      raw_bytes: _
+      cache: generates_docs_data.token_counts_cache
+    variables:
+      counts: generates_docs_data.token_counts_map | null
+      entry: generates_docs_data.token_count_entry | null
+      digest: generates_docs_data.sha256_hex
+    exceptions: []
+    returns: [[generates_docs_data.non_negative_int, scripts.bool]]
+
+  entry_payload:
+    arguments:
+      source: generates_docs_data.source_tuple
+      cache: generates_docs_data.token_counts_cache
+      validator_module: _
+    variables:
+      name: validates_skills.skill_name
+      relative_url_path: generates_docs_data.relative_source_path
+      file_path: scripts.path_string
+      raw_bytes: _
+      raw_text: scripts.utf8_text
+      line_count: generates_docs_data.non_negative_int
+      token_count: generates_docs_data.non_negative_int
+      is_estimated: scripts.bool
+      description: docs.description_text
+      block: scripts.utf8_text | null
+      top_entries?: validates_skills.frontmatter_map
+    exceptions: [validates_skills.Validation_Error]
+    returns: [generates_docs_data.catalog_entry]
+
+  rule_sources:
+    arguments:
+      validator_module: _
+    variables:
+      sources: [generates_docs_data.source_tuple, ...]
+      rule_file?: scripts.path_string
+    exceptions: [validates_skills.Validation_Error]
+    returns: [[generates_docs_data.source_tuple, ...]]
+
+  skill_sources:
+    arguments:
+      validator_module: _
+    variables:
+      sources: [generates_docs_data.source_tuple, ...]
+      skill_dir?: scripts.path_string
+      manifest?: scripts.path_string
+    exceptions: [validates_skills.Validation_Error]
+    returns: [[generates_docs_data.source_tuple, ...]]
+
+  parsed_arguments:
+    arguments: {}
+    variables:
+      parser: _
+    exceptions: []
+    returns: [generates_docs_data.cli_arguments]
+
+  main:
+    arguments: {}
+    variables:
+      args: generates_docs_data.cli_arguments
+      validator_module: _
+      rule_items: [generates_docs_data.source_tuple, ...]
+      skill_items: [generates_docs_data.source_tuple, ...]
+      cache: generates_docs_data.token_counts_cache
+      rules: generates_docs_data.catalog_entries
+      skills: generates_docs_data.catalog_entries
+      exact_count: generates_docs_data.non_negative_int
+    exceptions: []
+    returns: [scripts.exit_code]
+
+resolves_harnesses:
+  # Module variables
+  SUPPORTED_HARNESSES: [scripts.harness_name, ...9]
+
+  # Functions
+  env_or_default:
+    arguments:
+      raw_value: scripts.single_line_text
+      fallback: scripts.non_empty_text
+    variables:
+      trimmed: scripts.single_line_text
+    exceptions: []
+    returns: [scripts.non_empty_text]
+
+  canonical_path:
+    arguments:
+      input_path: scripts.optional_path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.optional_path_string]
+
+  extracted_description:
+    arguments:
+      skill_file: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [docs.description_text]
+
+  stripped_body:
+    arguments:
+      skill_file: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  user_target_directory:
+    arguments:
+      harness: scripts.target_harness
+    variables:
+      config_base: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [scripts.path_string]
+
+  project_target_directory:
+    arguments:
+      harness: scripts.target_harness
+      project_root: scripts.path_string
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [scripts.path_string]
+
+  target_directory:
+    arguments:
+      harness: scripts.target_harness
+      scope: scripts.scope_option
+      project_root: scripts.path_string
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [scripts.path_string]
+
+  user_rules_directory:
+    arguments:
+      harness: scripts.target_harness
+    variables:
+      claude_base: scripts.path_string
+      copilot_base: scripts.path_string
+    exceptions: []
+    returns: [scripts.optional_path_string]
+
+  project_rules_directory:
+    arguments:
+      harness: scripts.target_harness
+      project_root: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.optional_path_string]
+
+  rules_directory:
+    arguments:
+      harness: scripts.target_harness
+      scope: scripts.scope_option
+      project_root: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.optional_path_string]
+
+  detected_harnesses:
+    arguments:
+      scope: scripts.scope_option
+      project_root: scripts.path_string
+    variables:
+      base_directory: scripts.path_string
+      found_harnesses: [scripts.harness_name, ...+]
+      codex_base: scripts.path_string
+      copilot_base: scripts.path_string
+      config_base: scripts.path_string
+    exceptions: []
+    returns: [[scripts.harness_name, ...+]]
+
+installs_skills_sh:
+  # Module variables
+  SCRIPT_DIRECTORY: scripts.path_string
+  REPOSITORY_ROOT: scripts.path_string
+  SKILLS_ROOT: scripts.path_string
+  RULES_ROOT: scripts.path_string
+  HARNESSES_OPTION: scripts.harnesses_option_text
+  SCOPE_OPTION: scripts.scope_option
+  PROJECT_DIRECTORY: scripts.path_string
+  SKILLS_OPTION: scripts.skills_option_text
+  OPERATION_OPTION: scripts.operation_option
+  TRANSFER_MODE: scripts.transfer_mode
+  EXECUTION_MODE: scripts.execution_mode
+  OWNER_MARKER: scripts.owner_marker
+  ACTIVE_TEMP_FILE: scripts.optional_path_string
+  TARGET_HARNESSES: [scripts.target_harness, ...]
+  TARGET_SKILLS: [validates_skills.skill_name, ...]
+
+  # Types
+  cli_flag: "--harnesses|--scope|--project-directory|--skills|--operation|--transfer-mode|--execution-mode|--help"
+
+  # Functions
+  print_usage:
+    arguments: {}
+    variables: {}
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  emit_diagnostic:
+    arguments:
+      premise: scripts.non_empty_text
+      remediation: scripts.non_empty_text
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: []
+
+  list_available_skills:
+    arguments: {}
+    variables:
+      skill_directory?: scripts.path_string
+    exceptions: []
+    returns: [[validates_skills.skill_name, ...]]
+
+  list_available_rules:
+    arguments: {}
+    variables:
+      rule_file?: scripts.path_string
+      rules_real?: scripts.path_string
+      rule_real?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [[validates_skills.skill_name, ...]]
+
+  cleanup_temp_file:
+    arguments: {}
+    variables: {}
+    exceptions: []
+    returns: [null]
+
+  yaml_double_quoted:
+    arguments:
+      raw_value: scripts.single_line_text
+    variables:
+      escaped: scripts.single_line_text
+    exceptions: []
+    returns: [scripts.non_empty_text]
+
+  require_value:
+    arguments:
+      option_name: installs_skills_sh.cli_flag
+      remaining_count: 1..1000
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  parse_arguments:
+    arguments:
+      argv: [scripts.single_line_text, ...]
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  is_valid_skill_name:
+    arguments:
+      skill_name: scripts.single_line_text
+    variables: {}
+    exceptions: []
+    returns: [scripts.exit_code]
+
+  is_within_directory:
+    arguments:
+      candidate: scripts.path_string
+      parent: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.exit_code]
+
+  assert_safe_target_root:
+    arguments:
+      target_root: scripts.path_string
+    variables:
+      stop_root: scripts.path_string
+      current: scripts.path_string
+      parent?: scripts.path_string
+      project_real?: scripts.path_string
+      target_real?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  is_owned_skill_path:
+    arguments:
+      target_path: scripts.path_string
+    variables:
+      skills_real: scripts.path_string
+      link_real?: scripts.path_string
+      marker_file?: scripts.path_string
+    exceptions: []
+    returns: [scripts.exit_code]
+
+  is_owned_rule_file:
+    arguments:
+      target_file: scripts.path_string
+      expected_file: scripts.path_string
+      allowed_root: scripts.path_string
+    variables:
+      root_real: scripts.path_string
+      link_real?: scripts.path_string
+    exceptions: []
+    returns: [scripts.exit_code]
+
+  render_cursor_skill_rule:
+    arguments:
+      source_file: scripts.path_string
+      output_file: scripts.path_string
+    variables:
+      description: docs.description_text
+      quoted_description: scripts.non_empty_text
+    exceptions: []
+    returns: [null]
+
+  render_rule_file:
+    arguments:
+      harness: scripts.target_harness
+      source_file: scripts.path_string
+      output_file: scripts.path_string
+    variables:
+      description: docs.description_text
+      quoted_description: scripts.non_empty_text
+    exceptions: []
+    returns: [null]
+
+  validate_options:
+    arguments: {}
+    variables:
+      trimmed_harnesses?: scripts.single_line_text
+      trimmed_home?: scripts.single_line_text
+      trimmed_project?: scripts.single_line_text
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  write_cursor_rule:
+    arguments:
+      skill_name: validates_skills.skill_name
+      source_file: scripts.path_string
+      target_root: scripts.path_string
+    variables:
+      target_file: scripts.path_string
+      temp_file?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  remove_cursor_rule:
+    arguments:
+      skill_name: validates_skills.skill_name
+      source_file: scripts.path_string
+      target_root: scripts.path_string
+    variables:
+      target_file: scripts.path_string
+      temp_file?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  install_skill_directory:
+    arguments:
+      skill_name: validates_skills.skill_name
+      source_directory: scripts.path_string
+      target_root: scripts.path_string
+    variables:
+      target_path: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  remove_skill_directory:
+    arguments:
+      skill_name: validates_skills.skill_name
+      target_root: scripts.path_string
+    variables:
+      target_path: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  apply_skill_action:
+    arguments:
+      harness: scripts.target_harness
+      skill_name: validates_skills.skill_name
+      target_root: scripts.path_string
+    variables:
+      source_directory: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  resolve_target_harnesses:
+    arguments: {}
+    variables:
+      harness?: scripts.target_harness
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  resolve_target_skills:
+    arguments: {}
+    variables:
+      skills_real: scripts.path_string
+      skill?: validates_skills.skill_name
+      source_dir?: scripts.path_string
+      source_manifest?: scripts.path_string
+      source_real?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  rule_target_file:
+    arguments:
+      harness: scripts.target_harness
+      rule_name: validates_skills.skill_name
+      target_root: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.path_string]
+
+  write_rule_file:
+    arguments:
+      harness: scripts.target_harness
+      rule_name: validates_skills.skill_name
+      source_file: scripts.path_string
+      target_file: scripts.path_string
+    variables:
+      target_root: scripts.path_string
+      temp_file?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  apply_rule_action:
+    arguments:
+      harness: scripts.target_harness
+      rule_name: validates_skills.skill_name
+      target_root: scripts.path_string
+    variables:
+      source_file: scripts.path_string
+      target_file: scripts.path_string
+      temp_file?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  apply_harness_rules:
+    arguments:
+      harness: scripts.target_harness
+      rule_root: scripts.optional_path_string
+      rule_names: [validates_skills.skill_name, ...]
+    variables:
+      rule_name?: validates_skills.skill_name
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  main:
+    arguments:
+      argv: [scripts.single_line_text, ...]
+    variables:
+      target_rules: [validates_skills.skill_name, ...]
+      rule_name?: validates_skills.skill_name
+      newline: '\n'
+      seen_roots: scripts.utf8_text
+      seen_rule_roots: scripts.utf8_text
+      harness?: scripts.target_harness
+      skill?: validates_skills.skill_name
+      target_root?: scripts.path_string
+      target_key?: scripts.path_string
+      rule_root?: scripts.optional_path_string
+      rule_key?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+installs_skills_ps1:
+  # Script parameters and module variables
+  Harnesses: [scripts.single_line_text, ...]
+  Scope: scripts.scope_option
+  ProjectDirectory: scripts.path_string
+  Skills: [scripts.single_line_text, ...]
+  Operation: scripts.operation_option
+  TransferMode: scripts.transfer_mode
+  ExecutionMode: scripts.execution_mode
+  ErrorActionPreference: "Stop"
+  REPOSITORY_ROOT: scripts.path_string
+  SKILLS_ROOT: scripts.path_string
+  RULES_ROOT: scripts.path_string
+  SUPPORTED_HARNESSES: [scripts.harness_name, ...9]
+  OWNER_MARKER: scripts.owner_marker
+  UTF8_NO_BOM: _
+  PATH_COMPARER: _
+  target_harnesses: [scripts.target_harness, ...]
+  target_skills: [validates_skills.skill_name, ...]
+  has_skill_filter: scripts.bool
+  target_rules: [validates_skills.skill_name, ...]
+  seen_roots: _
+  seen_rule_roots: _
+
+  # Structures
+  markdown_parts:
+    Description: docs.description_text
+    Body: scripts.utf8_text
+
+  # Functions
+  emit_diagnostic:
+    arguments:
+      premise: scripts.non_empty_text
+      remediation: scripts.non_empty_text
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: []
+
+  is_valid_skill_name:
+    arguments:
+      skill_name: scripts.single_line_text
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  normalized_path:
+    arguments:
+      raw_path: scripts.path_string
+    variables:
+      full: scripts.path_string
+    exceptions: []
+    returns: [scripts.path_string]
+
+  is_within_directory:
+    arguments:
+      candidate: scripts.path_string
+      parent: scripts.path_string
+    variables:
+      parent_norm: scripts.path_string
+      cand_norm: scripts.path_string
+      prefix: scripts.path_string
+      comparison: _
+    exceptions: []
+    returns: [scripts.bool]
+
+  path_exists_literal:
+    arguments:
+      target_path: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_reparse_point:
+    arguments:
+      target_path: scripts.path_string
+    variables:
+      item?: _
+    exceptions: []
+    returns: [scripts.bool]
+
+  resolved_link_target:
+    arguments:
+      link_path: scripts.path_string
+    variables:
+      current: scripts.path_string
+      hops: 0..40
+      item?: _
+      final_info?: _
+      target?: scripts.optional_path_string
+    exceptions: []
+    returns: [scripts.optional_path_string]
+
+  assert_safe_target_root:
+    arguments:
+      target_root: scripts.path_string
+    variables:
+      stop_root: scripts.path_string
+      current: scripts.path_string
+      parent?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  is_owned_skill_path:
+    arguments:
+      target_path: scripts.path_string
+    variables:
+      target_real?: scripts.optional_path_string
+      marker_path?: scripts.path_string
+      marker_text?: scripts.single_line_text
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_owned_rule_file:
+    arguments:
+      target_file: scripts.path_string
+      expected_content: scripts.utf8_text
+      allowed_root: scripts.path_string
+    variables:
+      target_real?: scripts.optional_path_string
+      existing?: scripts.utf8_text
+    exceptions: []
+    returns: [scripts.bool]
+
+  available_skills:
+    arguments: {}
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [[validates_skills.skill_name, ...]]
+
+  available_rules:
+    arguments: {}
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [[validates_skills.skill_name, ...]]
+
+  config_home:
+    arguments: {}
+    variables: {}
+    exceptions: []
+    returns: [scripts.path_string]
+
+  codex_home:
+    arguments: {}
+    variables: {}
+    exceptions: []
+    returns: [scripts.path_string]
+
+  copilot_home:
+    arguments: {}
+    variables: {}
+    exceptions: []
+    returns: [scripts.path_string]
+
+  user_target_directory:
+    arguments:
+      harness: scripts.target_harness
+    variables:
+      opencode_skills: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [scripts.path_string]
+
+  project_target_directory:
+    arguments:
+      harness: scripts.target_harness
+      project_root: scripts.path_string
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [scripts.path_string]
+
+  target_directory:
+    arguments:
+      harness: scripts.target_harness
+      scope: scripts.scope_option
+      root: scripts.path_string
+    variables: {}
+    exceptions: [scripts.diagnostic_exit]
+    returns: [scripts.path_string]
+
+  rules_directory:
+    arguments:
+      harness: scripts.target_harness
+      scope: scripts.scope_option
+      root: scripts.path_string
+    variables:
+      claude_dir?: scripts.path_string
+    exceptions: []
+    returns: [scripts.optional_path_string]
+
+  detected_harnesses:
+    arguments:
+      scope: scripts.scope_option
+      project_root: scripts.path_string
+    variables:
+      base_directory: scripts.path_string
+      codex_folder: scripts.path_string
+      copilot_folder: scripts.path_string
+      windsurf_folder: scripts.path_string
+      opencode_folder: scripts.path_string
+      candidates: _
+      found_harnesses: [scripts.harness_name, ...]
+      agy_paths?: [scripts.path_string, ...5]
+    exceptions: []
+    returns: [[scripts.harness_name, ...+]]
+
+  split_markdown:
+    arguments:
+      source_file: scripts.path_string
+    variables:
+      raw_text: scripts.utf8_text
+      pattern: scripts.non_empty_text
+      frontmatter_match: _
+      description: docs.description_text
+      body_text: scripts.utf8_text
+      frontmatter?: scripts.utf8_text
+      desc_match?: _
+      val?: scripts.single_line_text
+      first?: "."
+      last?: "."
+    exceptions: []
+    returns: [installs_skills_ps1.markdown_parts]
+
+  yaml_double_quoted:
+    arguments:
+      raw_value: scripts.single_line_text
+    variables:
+      escaped: scripts.single_line_text
+    exceptions: []
+    returns: [scripts.non_empty_text]
+
+  formatted_cursor_rule:
+    arguments:
+      source_file: scripts.path_string
+      always_apply?: scripts.bool
+    variables:
+      parts: installs_skills_ps1.markdown_parts
+      quoted_desc: scripts.non_empty_text
+      flag: "true|false"
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  formatted_rule_content:
+    arguments:
+      harness: scripts.target_harness
+      source_file: scripts.path_string
+    variables:
+      parts: installs_skills_ps1.markdown_parts
+      quoted_desc: scripts.non_empty_text
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  rule_target_file:
+    arguments:
+      harness: scripts.target_harness
+      rule_name: validates_skills.skill_name
+      rule_root: scripts.path_string
+    variables: {}
+    exceptions: []
+    returns: [scripts.path_string]
+
+  apply_rule_action:
+    arguments:
+      harness: scripts.target_harness
+      rule_name: validates_skills.skill_name
+      rule_root: scripts.path_string
+    variables:
+      source_file: scripts.path_string
+      target_file: scripts.path_string
+      expected: scripts.utf8_text
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  write_cursor_rule:
+    arguments:
+      skill_name: validates_skills.skill_name
+      source_file: scripts.path_string
+      target_root: scripts.path_string
+    variables:
+      target_file: scripts.path_string
+      rule_content?: scripts.utf8_text
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  remove_cursor_rule:
+    arguments:
+      skill_name: validates_skills.skill_name
+      source_file: scripts.path_string
+      target_root: scripts.path_string
+    variables:
+      target_file: scripts.path_string
+      rule_content?: scripts.utf8_text
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  install_skill_directory:
+    arguments:
+      skill_name: validates_skills.skill_name
+      source_directory: scripts.path_string
+      target_root: scripts.path_string
+    variables:
+      target_path: scripts.path_string
+      marker_path?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  remove_skill_directory:
+    arguments:
+      skill_name: validates_skills.skill_name
+      target_root: scripts.path_string
+    variables:
+      target_path: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  apply_skill_action:
+    arguments:
+      harness: scripts.target_harness
+      skill_name: validates_skills.skill_name
+      target_root: scripts.path_string
+    variables:
+      source_directory: scripts.path_string
+      source_file: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [null]
+
+  split_entries:
+    arguments:
+      entries: [scripts.single_line_text, ...]
+    variables: {}
+    exceptions: []
+    returns: [[scripts.non_empty_text, ...]]
+
+  resolved_harnesses:
+    arguments: {}
+    variables:
+      requested: [scripts.non_empty_text, ...]
+      resolved: [scripts.target_harness, ...]
+      harness_name?: scripts.target_harness
+    exceptions: [scripts.diagnostic_exit]
+    returns: [[scripts.target_harness, ...]]
+
+  resolved_skills:
+    arguments: {}
+    variables:
+      requested_skills: [scripts.non_empty_text, ...]
+      skill_name?: validates_skills.skill_name
+      source_dir?: scripts.path_string
+      manifest_path?: scripts.path_string
+    exceptions: [scripts.diagnostic_exit]
+    returns: [[validates_skills.skill_name, ...]]

@@ -1,0 +1,7 @@
+title: LLM Microskills
+description: Token-efficient, plain-Markdown skills and rules for coding harnesses.
+markdown: kramdown
+kramdown:
+  input: GFM
+exclude:
+  - aligns-contracts.yaml

@@ -1,0 +1,32 @@
+{
+  "counts": {
+    "rules/check-process-rules.md": {
+      "sha256": "254732b092b432958a0dd72d449d1aeef993016597eda7243354fe991d826984",
+      "tokens": 364
+    },
+    "skills/compact-agent-skill/SKILL.md": {
+      "sha256": "53b8c2f2f526b8b1e977ff7b395a28e3617fb19dca68cb48b247820e50412385",
+      "tokens": 438
+    },
+    "skills/context-map/SKILL.md": {
+      "sha256": "3a7ad36872489f2485f15fc80c7b61b21346e797525b1059f4ed5b42957a5758",
+      "tokens": 268
+    },
+    "skills/derive-from-source/SKILL.md": {
+      "sha256": "f5bcba0ff4e707caa196cc5da4887488a940fe1288b6365b19cf98ab82eb1ced",
+      "tokens": 406
+    },
+    "skills/email-subagents/SKILL.md": {
+      "sha256": "f2b0dad509add0d14150b72c4c5b522fe777a90b96ef25b12543e8c3e9fd14fe",
+      "tokens": 191
+    },
+    "skills/research/SKILL.md": {
+      "sha256": "c7c5e25fd0321c9c89942ca9025fd577d40b24844ae952220a62ec0bb4e53e48",
+      "tokens": 501
+    },
+    "skills/verify-boundary-contract/SKILL.md": {
+      "sha256": "e5852f0189e9b220050ee6ba91d3aa36e3fc7c9f861c6585feb6097efd41ba9a",
+      "tokens": 401
+    }
+  }
+}
