@@ -186,9 +186,9 @@ bash -n scripts/installs-skills.sh scripts/resolves-harnesses.sh
 
 Watch **Custom → Releases** on GitHub (or `releases.atom`) for new microskills and token-count updates.
 
-- [Security policy](SECURITY.DRAFT.md): audit steps, network behavior, and vulnerability reporting.
-- [Contributing guide](CONTRIBUTING.DRAFT.md) explains Coffee Rule size expectations and validator checks.
-- [Changelog](CHANGELOG.DRAFT.md): release history linked to commits.
+- [Security policy](SECURITY.md): audit steps, network behavior, and vulnerability reporting.
+- [Contributing guide](CONTRIBUTING.md) explains Coffee Rule size expectations and validator checks.
+- [Changelog](CHANGELOG.md): release history linked to commits.
 
 ## License
 
