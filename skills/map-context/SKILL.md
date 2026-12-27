@@ -9,16 +9,9 @@ metadata:
   version: "1.0.0"
 ---
 
-# Context Map
+Get user approval before editing.
 
-Inspect the codebase and map impact. Get user approval before editing.
-
-## Steps
-1. Verify files to read or edit.
-2. Trace your proposed edit through imports, direct callers, and consumers.
-3. Find tests for target files and affected callers; flag gaps.
-4. Note codebase conventions: error handling, naming, validation, and state flow.
-5. Flag concrete risks, breaking changes, and unverified assumptions.
+Verify files to read or edit, then trace the proposed edit through imports, direct callers, and consumers. Find tests for target files and affected callers and flag gaps. Note codebase conventions (error handling, naming, validation, state flow). Flag concrete risks, breaking changes, and unverified assumptions.
 
 ## Output
 
