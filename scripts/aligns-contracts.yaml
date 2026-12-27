@@ -35,7 +35,7 @@ validates-skills:
   NAME_PATTERN: _
   FRONTMATTER_KEY_PATTERN: _
   FORBIDDEN_LINEBREAKS: [validates-skills.forbidden_linebreak, ...5]
-  ALLOWED_SKILL_FILES: ['SKILL\.md', ...1]
+  ALLOWED_SKILL_FILES: ['SKILL\.md|references', ...2]
   MAXIMUM_NAME_LENGTH: 64..64
   MAXIMUM_DESCRIPTION_LENGTH: 1024..1024
   MAXIMUM_LICENSE_LENGTH: 256..256
@@ -125,6 +125,20 @@ validates-skills:
     exceptions: []
     returns: [scripts.bool]
 
+  collected_reference_issues:
+    arguments:
+      skill_directory: scripts.path_string
+      skills_root: scripts.path_string
+    variables:
+      references_dir: scripts.path_string
+      issues: [scripts.diagnostic_message, ...]
+      pending_dirs: [scripts.path_string, ...]
+      current_dir?: scripts.path_string
+      entry?: scripts.path_string
+      relative_path?: scripts.path_string
+    exceptions: []
+    returns: [[scripts.diagnostic_message, ...]]
+
   validate_skill_directory:
     arguments:
       skill_directory: scripts.path_string
@@ -133,6 +147,7 @@ validates-skills:
       manifest_file: scripts.path_string
       extra_entries: [scripts.non_empty_text, ...]
       extras?: scripts.non_empty_text
+      reference_issues?: [scripts.diagnostic_message, ...]
       raw_text?: scripts.utf8_text
       metadata?: validates-skills.Skill_Metadata
     exceptions: []

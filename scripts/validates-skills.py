@@ -13,7 +13,7 @@ SKILLS_ROOT = REPOSITORY_ROOT / "skills"
 NAME_PATTERN = re.compile(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 FRONTMATTER_KEY_PATTERN = re.compile(r"\A[A-Za-z0-9_-]+\Z")
 FORBIDDEN_LINEBREAKS = ("\u2028", "\u2029", "\x85", "\x0b", "\x0c")
-ALLOWED_SKILL_FILES = frozenset({"SKILL.md"})
+ALLOWED_SKILL_FILES = frozenset({"SKILL.md", "references"})
 MAXIMUM_NAME_LENGTH = 64
 MAXIMUM_DESCRIPTION_LENGTH = 1024
 MAXIMUM_LICENSE_LENGTH = 256
@@ -175,6 +175,48 @@ def is_within_skills_root(candidate: pathlib.Path, skills_root: pathlib.Path) ->
         return False
 
 
+def collected_reference_issues(
+    skill_directory: pathlib.Path,
+    skills_root: pathlib.Path,
+) -> list[str]:
+    references_dir = skill_directory / "references"
+    if not references_dir.exists() and (not references_dir.is_symlink()):
+        return []
+
+    if references_dir.is_symlink() or (
+        not is_within_skills_root(references_dir, skills_root)
+    ):
+        return [
+            f"Directory '{skill_directory.name}/references' uses a symlink or escapes skills/. "
+            "Store references/ as a regular directory inside the skill folder."
+        ]
+
+    if not references_dir.is_dir():
+        return [
+            f"Entry '{skill_directory.name}/references' is not a directory. "
+            "Store reference files inside a regular references/ directory."
+        ]
+
+    issues: list[str] = []
+    pending_dirs = [references_dir]
+    while pending_dirs:
+        current_dir = pending_dirs.pop()
+        for entry in sorted(current_dir.iterdir()):
+            relative_path = entry.relative_to(skills_root)
+            if entry.is_symlink() or (
+                not is_within_skills_root(entry, skills_root)
+            ):
+                issues.append(
+                    f"Reference entry '{relative_path}' uses a symlink or escapes skills/. "
+                    "Store reference entries as regular files or directories."
+                )
+                continue
+            if entry.is_dir():
+                pending_dirs.append(entry)
+
+    return issues
+
+
 def validate_skill_directory(skill_directory: pathlib.Path) -> list[str]:
     skills_root = skill_directory.parent
     if skill_directory.is_symlink() or (
@@ -209,8 +251,12 @@ def validate_skill_directory(skill_directory: pathlib.Path) -> list[str]:
         extras = ", ".join(extra_entries)
         return [
             f"Directory '{skill_directory.name}' contains unexpected entries: {extras}. "
-            "Keep only SKILL.md inside each microskill folder."
+            "Keep only SKILL.md and optional references/ inside each microskill folder."
         ]
+
+    reference_issues = collected_reference_issues(skill_directory, skills_root)
+    if reference_issues:
+        return reference_issues
 
     try:
         raw_text = manifest_file.read_text(encoding="utf-8")
