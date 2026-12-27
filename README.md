@@ -4,33 +4,79 @@
 
 <h1 align="center">LLM Microskills</h1>
 
-<p align="center">Zero-dependency, token-efficient skills, and rules for harnesses.</p>
+<p align="center">Plain-Markdown skills and rules for coding harnesses: 8 skills, 204 lines (12–39 each).</p>
 
-## Skills
+<p align="center">
+  <a href="https://ez-minzel.github.io/llm-microskills/">Browse catalog</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#install">Install</a> ·
+  <a href="SECURITY.DRAFT.md">Security</a>
+</p>
 
-| Skill | Purpose |
-| :--- | :--- |
-| [`map-context`](skills/map-context/SKILL.md) | Stops agents from blindly or prematurely editing multiple files. |
-| [`complete-research`](skills/complete-research/SKILL.md) | Stops orchestrators from ending research early. |
-| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | Guides subagents to use email-style prompts. |
-| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | Verifies HTTP, event, and RPC boundaries against one schema and violation tests. |
-| [`derive-source-values`](skills/derive-source-values/SKILL.md) | Replaces hardcoded mirrors with validated loads from their owning source. |
-| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | Compacts skills and rules without dropping triggers, polarity, literals, or recovery branches. |
-| [`align-contracts`](skills/align-contracts/SKILL.md) | Requires agents to read, create, and revise `aligns-contracts.yaml` in every code folder. |
-| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | Routes exact math, constraints, and verification to executable solvers with external falsification. |
+If you can't read and verify a skill before your coffee cools, it's too big. Oversized "ultimate coding suites" bury rules in filler, burn context, and reproduce documented instruction loss (Liu et al., 2024; Levy et al., 2024). Each microskill targets one documented failure mode, states when to skip, and stays auditable in seconds.
 
-## Rules
+Repo scripts use only Python stdlib, Bash, or PowerShell (`validates-skills.py`, `generates-docs-data.py`, `installs-skills.sh`, `installs-skills.ps1`). Skills may call existing tools (`python3`, `rg`, `oasdiff`/`buf`, or solvers like SymPy, Z3, Lean).
 
-| Rule | Purpose |
-| :--- | :--- |
-| [`check-process-rules`](rules/check-process-rules.md) | Checks explicit process rules against tool evidence before irreversible actions and at completion. |
+## Quick start
+
+Inspect before changing your machine:
+
+```bash
+npx skills add ez-minzel/llm-microskills --list
+```
+
+Use one skill for immediate output on existing prompts:
+
+```bash
+npx skills add ez-minzel/llm-microskills --skill compress-agent-skills
+```
+
+`compress-agent-skills` runs 13 regex checks on bloated `SKILL.md` or rule files, prints before/after match counts and line/token totals, and leaves triggers, literals, polarity, and recovery branches verbatim.
+
+## Catalog
+
+`~` = estimated token count until `docs/_token-counts.json` caches it; counts vary by model.
+
+### Drop-in microskills (7 skills)
+
+They create no repository files; pick only the failure mode to patch.
+
+| Skill | Lines | Tokens | Purpose |
+| :--- | ---: | ---: | :--- |
+| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | 39 | ~1,003 | Compacts bloated skills/rules via 13 regex checks, preserving triggers, polarity, literals, recovery branches. |
+| [`map-context`](skills/map-context/SKILL.md) | 36 | ~234 | Creates a read-only impact map before multi-file or unfamiliar edits; asks approval first. |
+| [`complete-research`](skills/complete-research/SKILL.md) | 27 | ~504 | Runs parallel primary-source subagents so orchestrators don't end research early. |
+| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | 21 | ~489 | Routes exact math, dates, parsing, and constraints to Python stdlib or available solvers (SymPy, Z3, Lean), then falsifies results externally. |
+| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | 21 | ~192 | Prompts subagents in email format and strips chat filler. |
+| [`derive-source-values`](skills/derive-source-values/SKILL.md) | 12 | ~408 | Replaces hardcoded mirrors with validated loads from one canonical source. |
+| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | 12 | ~454 | Verifies HTTP, event, and RPC boundaries against one schema with lint, breaking-change diff, and violation tests. |
+
+### Opt-in repository convention (1 skill)
+
+Install separately only for per-folder static contract files.
+
+| Skill | Lines | Tokens | Purpose |
+| :--- | ---: | ---: | :--- |
+| [`align-contracts`](skills/align-contracts/SKILL.md) | 36 | ~638 | Requires agents to read, create, and update `aligns-contracts.yaml` in every code folder. |
+
+### Always-on rule (1 rule)
+
+Always-on rules load every session; skills load only when invoked.
+
+| Rule | Lines | Tokens | Purpose |
+| :--- | ---: | ---: | :--- |
+| [`check-process-rules`](rules/check-process-rules.md) | 27 | 364 | Checks explicit process rules against tool evidence before irreversible actions and at completion. |
 
 ## Install
 
-Before installing, inspect files, preview with `--execution-mode preview`, or pin a commit.
+Before installing, read the target `.md`, preview with `--list` or `--execution-mode preview`, or pin a reviewed commit SHA.
 
-### Option 1: Universal Agent Skills CLI
+### Option 1: Universal Agent Skills CLI (requires Node/`npx`)
+
 ```bash
+# List skills without installing
+npx skills add ez-minzel/llm-microskills --list
+
 # Install all
 npx skills add ez-minzel/llm-microskills
 
@@ -40,7 +86,7 @@ npx skills add ez-minzel/llm-microskills --skill map-context --skill complete-re
 
 ### Option 2: Claude Code Plugin Marketplace
 
-The repo includes both plugin manifests. Register the repo as a marketplace and install the plugin:
+The repo includes `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json`:
 
 ```bash
 # Register marketplace and install plugin
@@ -54,7 +100,9 @@ claude plugin install llm-microskills --marketplace ez-minzel/llm-microskills
 claude plugin marketplace add ez-minzel/llm-microskills --scope project
 ```
 
-### Option 3: Multi-harness scripts
+### Option 3: Multi-harness scripts (stdlib-only Bash / PowerShell)
+
+The scripts support 9 harnesses: `agents`, `antigravity`, `claude`, `codex`, `gemini`, `cursor` (plus legacy `cursor-rules`), `copilot`, `windsurf`, and `opencode`.
 
 **macOS / Linux / WSL:**
 
@@ -64,10 +112,13 @@ cd llm-microskills
 # Optional: pin a reviewed commit
 # git checkout <commit-sha>
 
-# Auto-detect harnesses and install user-scope microskills
+# Preview changes first
+./scripts/installs-skills.sh --harnesses all --execution-mode preview
+
+# Auto-detect harnesses; install user-scope microskills
 ./scripts/installs-skills.sh
 
-# Target harnesses
+# Target specific harnesses
 ./scripts/installs-skills.sh --harnesses claude,codex,gemini
 
 # Install at project scope
@@ -76,14 +127,11 @@ cd llm-microskills
 # Install legacy Cursor `.mdc` rules project-wide
 ./scripts/installs-skills.sh --harnesses cursor-rules --scope project
 
-# Install selected
+# Install selected skills
 ./scripts/installs-skills.sh --harnesses claude --skills map-context,complete-research
 
-# Symlink, not copy, so edits stay live
+# Symlink, don't copy, so edits stay live
 ./scripts/installs-skills.sh --harnesses all --transfer-mode link
-
-# Preview changes
-./scripts/installs-skills.sh --harnesses all --execution-mode preview
 
 # Remove microskills from a harness
 ./scripts/installs-skills.sh --operation remove --harnesses claude
@@ -97,6 +145,9 @@ cd llm-microskills
 # Optional: pin a reviewed commit
 # git checkout <commit-sha>
 
+# Preview changes first
+.\scripts\installs-skills.ps1 -Harnesses all -ExecutionMode preview
+
 # Auto-detect harnesses
 .\scripts\installs-skills.ps1
 
@@ -106,6 +157,24 @@ cd llm-microskills
 .\scripts\installs-skills.ps1 -Operation remove -Harnesses claude
 ```
 
+<details>
+<summary>Old skill names on <code>skills.sh</code> before commit <code>7f8763b</code></summary>
+
+Commit `7f8763b` standardized names on `2026-12-27`; external registries like `skills.sh` retain older slugs from historical install telemetry. Use current names:
+
+| Old slug | Current name |
+| :--- | :--- |
+| `aligns-contracts` | `align-contracts` |
+| `research` | `complete-research` |
+| `compact-agent-skill` | `compress-agent-skills` |
+| `derive-from-source` | `derive-source-values` |
+| `context-map` | `map-context` |
+| `solver-first-reasoning` | `run-external-solvers` |
+| `verify-boundary-contract` | `verify-boundary-contracts` |
+| `email-subagents` | `write-email-prompts` |
+
+</details>
+
 ## Validate
 
 ```bash
@@ -113,6 +182,14 @@ python3 scripts/validates-skills.py
 bash -n scripts/installs-skills.sh scripts/resolves-harnesses.sh
 ```
 
+## Releases and contributing
+
+Watch **Custom → Releases** on GitHub (or `releases.atom`) for new microskills and token-count updates.
+
+- [Security policy](SECURITY.DRAFT.md): audit steps, network behavior, and vulnerability reporting.
+- [Contributing guide](CONTRIBUTING.DRAFT.md) explains Coffee Rule size expectations and validator checks.
+- [Changelog](CHANGELOG.DRAFT.md): release history linked to commits.
+
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).
