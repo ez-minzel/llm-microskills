@@ -1,6 +1,6 @@
 ---
 name: write-email-prompts
-description: Prompt subagents by email for every prompt.
+description: Prompt subagents by email for every subagent prompt and strip chat filler. Skip direct user-facing replies unless requested.
 license: Apache-2.0
 metadata:
   author: ez-minzel
