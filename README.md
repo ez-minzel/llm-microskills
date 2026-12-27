@@ -10,7 +10,7 @@
   <a href="https://ez-minzel.github.io/llm-microskills/">Browse catalog</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#install">Install</a> ·
-  <a href="SECURITY.DRAFT.md">Security</a>
+  <a href="SECURITY.md">Security</a>
 </p>
 
 If you can't read and verify a skill before your coffee cools, it's too big. Oversized "ultimate coding suites" bury rules in filler, burn context, and reproduce documented instruction loss (Liu et al., 2024; Levy et al., 2024). Each microskill targets one documented failure mode, states when to skip, and stays auditable in seconds.
