@@ -1,5 +1,5 @@
 ---
-name: compact-agent-skill
+name: compress-agent-skills
 description: Compact SKILL.md or rule files; cut filler, bold-label bullets, arbitrary numbered lists, redundant wrappers, and prose-friendly lists; keep YAML schema, triggers, polarity, literals, and error branches. Use on bloated skills; skip general prose/docs.
 license: Apache-2.0
 metadata:

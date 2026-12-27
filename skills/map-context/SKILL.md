@@ -1,5 +1,5 @@
 ---
-name: context-map
+name: map-context
 description: Before you edit multiple files or unfamiliar code, create a read-only impact map; skip trivial single-file edits and questions.
 license: Apache-2.0
 metadata:

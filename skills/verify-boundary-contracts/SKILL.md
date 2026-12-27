@@ -1,5 +1,5 @@
 ---
-name: verify-boundary-contract
+name: verify-boundary-contracts
 description: Stop silent field drift, breaking changes, and happy-path-only tests across frontend/backend, service, or parallel-agent boundaries. Apply to shared HTTP, event, or RPC schema changes (OpenAPI, AsyncAPI, Protobuf, JSON Schema, TypeSpec). Skip single-module edits with no independent consumer.
 license: Apache-2.0
 metadata:

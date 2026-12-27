@@ -1,5 +1,5 @@
 ---
-name: aligns-contracts
+name: align-contracts
 description: Require agents to read, create, and revise `aligns-contracts.yaml` in every code folder. Activate this skill before exploring or editing code and after changes to keep contracts aligned.
 license: Apache-2.0
 metadata:

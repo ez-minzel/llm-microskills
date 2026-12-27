@@ -1,5 +1,5 @@
 ---
-name: email-subagents
+name: write-email-prompts
 description: Prompt subagents by email for every prompt.
 license: Apache-2.0
 metadata:

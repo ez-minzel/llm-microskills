@@ -10,14 +10,14 @@
 
 | Skill | Purpose |
 | :--- | :--- |
-| [`context-map`](skills/context-map/SKILL.md) | Stops agents from blindly or prematurely editing multiple files. |
-| [`research`](skills/research/SKILL.md) | Stops orchestrators from ending research early. |
-| [`email-subagents`](skills/email-subagents/SKILL.md) | Guides subagents to use email-style prompts. |
-| [`verify-boundary-contract`](skills/verify-boundary-contract/SKILL.md) | Verifies HTTP, event, and RPC boundaries against one schema and violation tests. |
-| [`derive-from-source`](skills/derive-from-source/SKILL.md) | Replaces hardcoded mirrors with validated loads from their owning source. |
-| [`compact-agent-skill`](skills/compact-agent-skill/SKILL.md) | Compacts skills and rules without dropping triggers, polarity, literals, or recovery branches. |
-| [`aligns-contracts`](skills/aligns-contracts/SKILL.md) | Requires agents to read, create, and revise `aligns-contracts.yaml` in every code folder. |
-| [`solver-first-reasoning`](skills/solver-first-reasoning/SKILL.md) | Routes exact math, constraints, and verification to executable solvers with external falsification. |
+| [`map-context`](skills/map-context/SKILL.md) | Stops agents from blindly or prematurely editing multiple files. |
+| [`complete-research`](skills/complete-research/SKILL.md) | Stops orchestrators from ending research early. |
+| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | Guides subagents to use email-style prompts. |
+| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | Verifies HTTP, event, and RPC boundaries against one schema and violation tests. |
+| [`derive-source-values`](skills/derive-source-values/SKILL.md) | Replaces hardcoded mirrors with validated loads from their owning source. |
+| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | Compacts skills and rules without dropping triggers, polarity, literals, or recovery branches. |
+| [`align-contracts`](skills/align-contracts/SKILL.md) | Requires agents to read, create, and revise `aligns-contracts.yaml` in every code folder. |
+| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | Routes exact math, constraints, and verification to executable solvers with external falsification. |
 
 ## Rules
 
@@ -35,7 +35,7 @@ Before installing, inspect files, preview with `--execution-mode preview`, or pi
 npx skills add ez-minzel/llm-microskills
 
 # Install selected
-npx skills add ez-minzel/llm-microskills --skill context-map --skill research
+npx skills add ez-minzel/llm-microskills --skill map-context --skill complete-research
 ```
 
 ### Option 2: Claude Code Plugin Marketplace
@@ -77,7 +77,7 @@ cd llm-microskills
 ./scripts/installs-skills.sh --harnesses cursor-rules --scope project
 
 # Install selected
-./scripts/installs-skills.sh --harnesses claude --skills context-map,research
+./scripts/installs-skills.sh --harnesses claude --skills map-context,complete-research
 
 # Symlink, not copy, so edits stay live
 ./scripts/installs-skills.sh --harnesses all --transfer-mode link

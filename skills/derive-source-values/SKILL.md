@@ -1,6 +1,6 @@
 ---
-name: derive-from-source
-description: Derive data from one canonical source—filesystems, JSON/TOML/YAML, databases, or build-time manifests; never hardcode lists, registries, configs, or duplicate literals. Use for hand-maintained copies. Skip one-off constants, test fixtures, migrations; for cross-service wire schemas, use verify-boundary-contract.
+name: derive-source-values
+description: Derive data from one canonical source—filesystems, JSON/TOML/YAML, databases, or build-time manifests; never hardcode lists, registries, configs, or duplicate literals. Use for hand-maintained copies. Skip one-off constants, test fixtures, migrations; for cross-service wire schemas, use verify-boundary-contracts.
 license: Apache-2.0
 metadata:
   author: ez-minzel

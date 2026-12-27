@@ -1,5 +1,5 @@
 ---
-name: solver-first-reasoning
+name: run-external-solvers
 description: Route exact arithmetic, algebra, combinatorics, constraint satisfaction, and formal verification to solvers (Python, SymPy, Z3, Lean); falsify externally. Use for computation/constraint-bound tasks; skip prose, opinions, recall, code/doc lookup.
 license: Apache-2.0
 metadata:

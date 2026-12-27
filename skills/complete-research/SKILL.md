@@ -1,5 +1,5 @@
 ---
-name: research
+name: complete-research
 description: Research complex topics with parallel subagents that independently search and analyze; then synthesize an evidence-based report. Use this skill to survey broadly, investigate from multiple angles, or compare exhaustively. To find simple facts, skip this skill.
 license: Apache-2.0
 metadata:
