@@ -419,17 +419,258 @@ generates-docs-data:
     exceptions: []
     returns: [generates-docs-data.cli_arguments]
 
+  loaded_llms_module:
+    arguments: {}
+    variables:
+      scripts_dir: scripts.path_string
+    exceptions: []
+    returns: [_]
+
   main:
     arguments: {}
     variables:
       args: generates-docs-data.cli_arguments
       validator_module: _
+      llms_module: _
       rule_items: [generates-docs-data.source_tuple, ...]
       skill_items: [generates-docs-data.source_tuple, ...]
       cache: generates-docs-data.token_counts_cache
       rules: generates-docs-data.catalog_entries
       skills: generates-docs-data.catalog_entries
       exact_count: generates-docs-data.non_negative_int
+    exceptions: []
+    returns: [scripts.exit_code]
+
+generates_llms_docs:
+  # Module variables
+  REFERENCE_MODEL: 'gemini-helium'
+  CATALOG_URL: 'https://ez-minzel\.github\.io/llm-microskills/'
+  LLMS_INDEX_URL: 'https://ez-minzel\.github\.io/llm-microskills/llms\.txt'
+  LLMS_FULL_URL: 'https://ez-minzel\.github\.io/llm-microskills/llms-full\.txt'
+  REPOSITORY_URL: 'https://github\.com/ez-minzel/llm-microskills'
+  BLOB_BASE: 'https://github\.com/ez-minzel/llm-microskills/blob/main'
+  OPT_IN_SKILLS: ['align-contracts', ...1]
+  BACKTICK_RUN_PATTERN: _
+  DOCUMENTATION_LINKS: [_, ...5]
+
+  # Functions
+  formatted_tokens:
+    arguments:
+      entry: generates-docs-data.catalog_entry
+    variables:
+      prefix: '~?'
+    exceptions: []
+    returns: [scripts.non_empty_text]
+
+  formatted_summary:
+    arguments:
+      rules: generates-docs-data.catalog_entries
+      skills: generates-docs-data.catalog_entries
+    variables:
+      rule_word: "rule|rules"
+      skill_word: "Agent Skill|Agent Skills"
+      parts: [scripts.non_empty_text, ...]
+      skill_lines?: [generates-docs-data.non_negative_int, ...]
+      rule_lines?: generates-docs-data.non_negative_int
+    exceptions: []
+    returns: [scripts.single_line_text]
+
+  formatted_item_line:
+    arguments:
+      entry: generates-docs-data.catalog_entry
+    variables:
+      name: validates-skills.skill_name
+      url: generates-docs-data.github_blob_url
+      line_count: generates-docs-data.non_negative_int
+      token_text: scripts.non_empty_text
+      description: docs.description_text
+    exceptions: []
+    returns: [scripts.non_empty_text]
+
+  sorted_entries:
+    arguments:
+      entries: generates-docs-data.catalog_entries
+    variables: {}
+    exceptions: []
+    returns: [generates-docs-data.catalog_entries]
+
+  split_skills:
+    arguments:
+      skills: generates-docs-data.catalog_entries
+    variables:
+      drop_in: generates-docs-data.catalog_entries
+      opt_in: generates-docs-data.catalog_entries
+    exceptions: []
+    returns: [[generates-docs-data.catalog_entries, generates-docs-data.catalog_entries]]
+
+  rendered_llms_index:
+    arguments:
+      rules: generates-docs-data.catalog_entries
+      skills: generates-docs-data.catalog_entries
+    variables:
+      drop_in: generates-docs-data.catalog_entries
+      opt_in: generates-docs-data.catalog_entries
+      ordered_rules: generates-docs-data.catalog_entries
+      has_estimated: scripts.bool
+      summary: scripts.single_line_text
+      token_note: scripts.non_empty_text
+      lines: [scripts.single_line_text, ...]
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  fenced_block:
+    arguments:
+      content: scripts.utf8_text
+    variables:
+      longest_run: generates-docs-data.non_negative_int
+      fence: '`{4,}'
+      body: scripts.utf8_text
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  rendered_llms_full:
+    arguments:
+      rules: generates-docs-data.catalog_entries
+      skills: generates-docs-data.catalog_entries
+      sources: _
+    variables:
+      drop_in: generates-docs-data.catalog_entries
+      opt_in: generates-docs-data.catalog_entries
+      ordered_entries: generates-docs-data.catalog_entries
+      summary: scripts.single_line_text
+      lines: [scripts.single_line_text, ...]
+      name?: validates-skills.skill_name
+      relative_path?: generates-docs-data.relative_source_path
+      file_path?: scripts.path_string
+      raw_text?: scripts.utf8_text
+      normalized_text?: scripts.utf8_text
+      line_count?: generates-docs-data.non_negative_int
+      token_text?: scripts.non_empty_text
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  write_text_atomically:
+    arguments:
+      target_path: scripts.path_string
+      content: scripts.utf8_text
+      repo_root: scripts.path_string
+      validator_module: _
+    variables:
+      current: scripts.path_string
+      stop_resolved: scripts.path_string
+      temp_path: scripts.path_string | null
+    exceptions: [validates-skills.Validation_Error]
+    returns: [null]
+
+  write_llms_files:
+    arguments:
+      docs_root: scripts.path_string
+      rules: generates-docs-data.catalog_entries
+      skills: generates-docs-data.catalog_entries
+      source_items: [generates-docs-data.source_tuple, ...]
+      validator_module: _
+    variables:
+      sources_by_name: _
+      repo_root: scripts.path_string
+      index_text: scripts.utf8_text
+      full_text: scripts.utf8_text
+    exceptions: [validates-skills.Validation_Error]
+    returns: [null]
+
+updates-readme:
+  # Module variables
+  REPOSITORY_ROOT: scripts.path_string
+  README_PATH: scripts.path_string
+  SUMMARY_PATTERN: _
+  ROW_PATTERN: _
+
+  # Types and structures
+  token_cell_text: '~?[0-9][0-9,]*'
+
+  cli_arguments:
+    check: scripts.bool
+
+  # Functions
+  loaded_generator_module:
+    arguments: {}
+    variables:
+      generator_path: scripts.path_string
+      spec: _ | null
+      module: _
+    exceptions: [generates-docs-data.runtime_error]
+    returns: [_]
+
+  formatted_token_cell:
+    arguments:
+      token_count: generates-docs-data.non_negative_int
+      is_estimated: scripts.bool
+    variables:
+      prefix: '~?'
+    exceptions: []
+    returns: [updates-readme.token_cell_text]
+
+  collected_metrics:
+    arguments:
+      generator_module: _
+    variables:
+      validator_module: _
+      cache: generates-docs-data.token_counts_cache
+      rule_items: [generates-docs-data.source_tuple, ...]
+      skill_items: [generates-docs-data.source_tuple, ...]
+      rules: generates-docs-data.catalog_entries
+      skills: generates-docs-data.catalog_entries
+      entries: _
+    exceptions: [validates-skills.Validation_Error]
+    returns: [[generates-docs-data.catalog_entries, _]]
+
+  replaced_readme_text:
+    arguments:
+      readme_text: scripts.utf8_text
+      skills: generates-docs-data.catalog_entries
+      entries: _
+      validator_module: _
+    variables:
+      updated_text: scripts.utf8_text
+      skill_lines?: [generates-docs-data.non_negative_int, ...]
+      total_lines?: generates-docs-data.non_negative_int
+      label?: "skill|skills"
+      summary?: scripts.single_line_text
+      summary_hits?: 0..1
+      matched_names: [validates-skills.skill_name, ...]
+      missing_names: [validates-skills.skill_name, ...]
+      missing?: scripts.non_empty_text
+    exceptions: [validates-skills.Validation_Error]
+    returns: [[scripts.utf8_text, generates-docs-data.non_negative_int]]
+
+  write_text_atomically:
+    arguments:
+      target_path: scripts.path_string
+      content: scripts.utf8_text
+      generator_module: _
+      validator_module: _
+    variables:
+      temp_path: scripts.path_string | null
+    exceptions: [validates-skills.Validation_Error]
+    returns: [null]
+
+  parsed_arguments:
+    arguments: {}
+    variables:
+      parser: _
+    exceptions: []
+    returns: [updates-readme.cli_arguments]
+
+  main:
+    arguments: {}
+    variables:
+      args: updates-readme.cli_arguments
+      generator_module: _
+      validator_module: _
+      skills: generates-docs-data.catalog_entries
+      entries: _
+      original_text: scripts.utf8_text
+      updated_text: scripts.utf8_text
+      row_count: generates-docs-data.non_negative_int
     exceptions: []
     returns: [scripts.exit_code]
 

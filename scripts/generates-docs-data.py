@@ -420,10 +420,19 @@ def parsed_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def loaded_llms_module():
+    scripts_dir = str(pathlib.Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import generates_llms_docs
+    return generates_llms_docs
+
+
 def main() -> int:
     try:
         args = parsed_arguments()
         validator_module = loaded_validator_module()
+        llms_module = loaded_llms_module()
         rule_items = rule_sources(validator_module)
         skill_items = skill_sources(validator_module)
         cache = loaded_token_cache(validator_module)
@@ -445,6 +454,13 @@ def main() -> int:
         ensured_output_directory(validator_module)
         write_json_atomically("rules.json", rules, validator_module)
         write_json_atomically("skills.json", skills, validator_module)
+        llms_module.write_llms_files(
+            OUTPUT_ROOT.parent,
+            rules,
+            skills,
+            rule_items + skill_items,
+            validator_module,
+        )
     except Exception as error:
         print(str(error), file=sys.stderr)
         return 1

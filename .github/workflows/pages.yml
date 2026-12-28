@@ -8,6 +8,7 @@ on:
       - "skills/**"
       - "docs/**"
       - "scripts/generates-docs-data.py"
+      - "scripts/generates_llms_docs.py"
       - "scripts/validates-skills.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
