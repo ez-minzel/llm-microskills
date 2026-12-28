@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update line and token counts in README.md from repository sources."""
+"""Update paired auto-comment metric slots in README.md from repository sources."""
 
 from __future__ import annotations
 
@@ -13,13 +13,11 @@ import tempfile
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parent.parent
 README_PATH = REPOSITORY_ROOT / "README.md"
-SUMMARY_PATTERN = re.compile(
-    r"\d+ skills?, \d+ lines \(\d+[–-]\d+ each\)"
-)
-ROW_PATTERN = re.compile(
-    r"^(\|\s*\[`([a-z0-9]+(?:-[a-z0-9]+)*)`\]\([^)]+\)\s*\|\s*)"
-    r"(\d+)(\s*\|\s*)(~?[\d,]+)(\s*\|.*)$",
-    re.MULTILINE,
+OPEN_MARKER_PREFIX = "<!-- auto:"
+CLOSE_MARKER = "<!-- /auto -->"
+MARKER_PATTERN = re.compile(
+    r"(<!-- auto:([a-z0-9._-]+) -->)(.*?)(<!-- /auto -->)",
+    re.DOTALL,
 )
 
 
@@ -42,9 +40,7 @@ def formatted_token_cell(token_count: int, is_estimated: bool) -> str:
     return f"{prefix}{token_count:,}"
 
 
-def collected_metrics(
-    generator_module,
-) -> tuple[list[dict[str, object]], dict[str, dict[str, object]]]:
+def collected_slot_values(generator_module) -> dict[str, str]:
     validator_module = generator_module.loaded_validator_module()
     cache = generator_module.loaded_token_cache(validator_module)
     rule_items = generator_module.rule_sources(validator_module)
@@ -58,57 +54,73 @@ def collected_metrics(
         generator_module.entry_payload(item, cache, validator_module)
         for item in skill_items
     ]
-    entries = {str(item["name"]): item for item in (rules + skills)}
-    return skills, entries
+
+    slots: dict[str, str] = {}
+    if skills:
+        skill_lines = [int(item["lines"]) for item in skills]
+        label = "skill" if len(skills) == 1 else "skills"
+        slots["summary"] = (
+            f"{len(skills)} {label}, {sum(skill_lines)} lines "
+            f"({min(skill_lines)}–{max(skill_lines)} each)"
+        )
+
+    for group_name, entries in (("rules", rules), ("skills", skills)):
+        for entry in entries:
+            name = str(entry["name"])
+            slots[f"{group_name}.{name}.lines"] = str(int(entry["lines"]))
+            slots[f"{group_name}.{name}.tokens"] = formatted_token_cell(
+                int(entry["tokens"]),
+                bool(entry["is_estimated"]),
+            )
+    return slots
 
 
 def replaced_readme_text(
     readme_text: str,
-    skills: list[dict[str, object]],
-    entries: dict[str, dict[str, object]],
+    slot_values: dict[str, str],
     validator_module,
 ) -> tuple[str, int]:
-    updated_text = readme_text
-    if skills:
-        skill_lines = [int(item["lines"]) for item in skills]
-        total_lines = sum(skill_lines)
-        label = "skill" if len(skills) == 1 else "skills"
-        summary = (
-            f"{len(skills)} {label}, {total_lines} lines "
-            f"({min(skill_lines)}–{max(skill_lines)} each)"
+    open_count = readme_text.count(OPEN_MARKER_PREFIX)
+    close_count = readme_text.count(CLOSE_MARKER)
+    matches = list(MARKER_PATTERN.finditer(readme_text))
+    if (open_count != close_count) or (len(matches) != open_count):
+        raise validator_module.Validation_Error(
+            "README.md holds malformed or unclosed auto markers. "
+            "Pair every <!-- auto:KEY --> with <!-- /auto -->."
         )
-        updated_text, summary_hits = SUMMARY_PATTERN.subn(summary, updated_text, count=1)
-        if summary_hits != 1:
-            raise validator_module.Validation_Error(
-                "README.md lacks the catalog summary phrase. "
-                "Restore the summary line before running updates-readme.py."
-            )
 
-    matched_names: list[str] = []
+    seen_keys: list[str] = []
+    unknown_keys: list[str] = []
 
-    def replace_row(match: re.Match[str]) -> str:
-        name = match.group(2)
-        entry = entries.get(name)
-        if entry is None:
+    def replace_slot(match: re.Match[str]) -> str:
+        key = match.group(2)
+        seen_keys.append(key)
+        if key not in slot_values:
+            unknown_keys.append(key)
             return match.group(0)
-        matched_names.append(name)
-        token_text = formatted_token_cell(int(entry["tokens"]), bool(entry["is_estimated"]))
-        return f"{match.group(1)}{int(entry['lines'])}{match.group(4)}{token_text}{match.group(6)}"
+        return f"{match.group(1)}{slot_values[key]}{match.group(4)}"
 
-    updated_text = ROW_PATTERN.sub(replace_row, updated_text)
-    missing_names = sorted(set(entries) - set(matched_names))
-    if missing_names:
-        missing = ", ".join(missing_names)
+    updated_text = MARKER_PATTERN.sub(replace_slot, readme_text)
+    if unknown_keys:
+        unknown = ", ".join(sorted(set(unknown_keys)))
         raise validator_module.Validation_Error(
-            f"README.md misses catalog rows for: {missing}. "
-            "Add the missing rows before running updates-readme.py."
+            f"README.md contains unknown auto markers: {unknown}. "
+            "Remove obsolete markers or add their source entries."
         )
-    if len(matched_names) != len(set(matched_names)):
+    if len(seen_keys) != len(set(seen_keys)):
         raise validator_module.Validation_Error(
-            "README.md contains duplicate catalog rows. "
-            "Keep one row per rule or skill before running updates-readme.py."
+            "README.md contains duplicate auto markers. "
+            "Keep one paired marker per metric key."
         )
-    return updated_text, len(matched_names)
+
+    missing_keys = sorted(set(slot_values) - set(seen_keys))
+    if missing_keys:
+        missing = ", ".join(missing_keys)
+        raise validator_module.Validation_Error(
+            f"README.md misses auto markers: {missing}. "
+            "Add paired <!-- auto:KEY --><!-- /auto --> markers for each entry."
+        )
+    return updated_text, len(seen_keys)
 
 
 def write_text_atomically(
@@ -150,7 +162,7 @@ def parsed_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Verify README.md matches current metrics without modifying it.",
+        help="Verify README.md markers match current metrics without modifying it.",
     )
     return parser.parse_args()
 
@@ -168,12 +180,11 @@ def main() -> int:
                 "README.md is missing or uses a symlink. "
                 "Keep README.md as a regular file at the repository root."
             )
-        skills, entries = collected_metrics(generator_module)
+        slot_values = collected_slot_values(generator_module)
         original_text = README_PATH.read_bytes().decode("utf-8").replace("\r\n", "\n")
-        updated_text, row_count = replaced_readme_text(
+        updated_text, slot_count = replaced_readme_text(
             original_text,
-            skills,
-            entries,
+            slot_values,
             validator_module,
         )
         if args.check:
@@ -184,13 +195,13 @@ def main() -> int:
                     file=sys.stderr,
                 )
                 return 1
-            print(f"README.md is up to date ({row_count} entries checked)")
+            print(f"README.md is up to date ({slot_count} markers checked)")
             return 0
         if updated_text != original_text:
             write_text_atomically(README_PATH, updated_text, generator_module, validator_module)
-            print(f"Updated README.md metrics for {row_count} entries")
+            print(f"Updated README.md metrics for {slot_count} markers")
             return 0
-        print(f"README.md metrics already match ({row_count} entries checked)")
+        print(f"README.md metrics already match ({slot_count} markers checked)")
         return 0
     except Exception as error:
         print(str(error), file=sys.stderr)

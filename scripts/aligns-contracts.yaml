@@ -581,11 +581,16 @@ updates-readme:
   # Module variables
   REPOSITORY_ROOT: scripts.path_string
   README_PATH: scripts.path_string
-  SUMMARY_PATTERN: _
-  ROW_PATTERN: _
+  OPEN_MARKER_PREFIX: '<!-- auto:'
+  CLOSE_MARKER: '<!-- /auto -->'
+  MARKER_PATTERN: _
 
   # Types and structures
+  marker_key: '[a-z0-9._\-]+'
   token_cell_text: '~?[0-9][0-9,]*'
+
+  slot_map:
+    '[a-z0-9._\-]+': scripts.single_line_text
 
   cli_arguments:
     check: scripts.bool
@@ -609,7 +614,7 @@ updates-readme:
     exceptions: []
     returns: [updates-readme.token_cell_text]
 
-  collected_metrics:
+  collected_slot_values:
     arguments:
       generator_module: _
     variables:
@@ -619,25 +624,28 @@ updates-readme:
       skill_items: [generates-docs-data.source_tuple, ...]
       rules: generates-docs-data.catalog_entries
       skills: generates-docs-data.catalog_entries
-      entries: _
+      slots: updates-readme.slot_map
+      skill_lines?: [generates-docs-data.non_negative_int, ...]
+      label?: "skill|skills"
+      group_name?: "rules|skills"
+      name?: validates-skills.skill_name
     exceptions: [validates-skills.Validation_Error]
-    returns: [[generates-docs-data.catalog_entries, _]]
+    returns: [updates-readme.slot_map]
 
   replaced_readme_text:
     arguments:
       readme_text: scripts.utf8_text
-      skills: generates-docs-data.catalog_entries
-      entries: _
+      slot_values: updates-readme.slot_map
       validator_module: _
     variables:
+      open_count: generates-docs-data.non_negative_int
+      close_count: generates-docs-data.non_negative_int
+      matches: [_, ...]
+      seen_keys: [updates-readme.marker_key, ...]
+      unknown_keys: [updates-readme.marker_key, ...]
       updated_text: scripts.utf8_text
-      skill_lines?: [generates-docs-data.non_negative_int, ...]
-      total_lines?: generates-docs-data.non_negative_int
-      label?: "skill|skills"
-      summary?: scripts.single_line_text
-      summary_hits?: 0..1
-      matched_names: [validates-skills.skill_name, ...]
-      missing_names: [validates-skills.skill_name, ...]
+      unknown?: scripts.non_empty_text
+      missing_keys: [updates-readme.marker_key, ...]
       missing?: scripts.non_empty_text
     exceptions: [validates-skills.Validation_Error]
     returns: [[scripts.utf8_text, generates-docs-data.non_negative_int]]
@@ -666,11 +674,10 @@ updates-readme:
       args: updates-readme.cli_arguments
       generator_module: _
       validator_module: _
-      skills: generates-docs-data.catalog_entries
-      entries: _
+      slot_values: updates-readme.slot_map
       original_text: scripts.utf8_text
       updated_text: scripts.utf8_text
-      row_count: generates-docs-data.non_negative_int
+      slot_count: generates-docs-data.non_negative_int
     exceptions: []
     returns: [scripts.exit_code]
 
