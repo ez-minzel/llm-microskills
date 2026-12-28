@@ -2,7 +2,39 @@
   "counts": {
     "rules/check-process-rules.md": {
       "sha256": "254732b092b432958a0dd72d449d1aeef993016597eda7243354fe991d826984",
-      "tokens": 364
+      "tokens": 389
+    },
+    "skills/align-contracts/SKILL.md": {
+      "sha256": "3e87a94a454dbdc9d290e0870553e1952bbb50cabdb93f0d4d05f32696c35d87",
+      "tokens": 725
+    },
+    "skills/complete-research/SKILL.md": {
+      "sha256": "3de4580e70baf774429378092d046fb6145bd833ddba1febc12a4d3d74ca6c7c",
+      "tokens": 505
+    },
+    "skills/compress-agent-skills/SKILL.md": {
+      "sha256": "976945dcf2be3f9701dbce253949abcc26cfb9c4f75596b0e47da1c3b29f6b17",
+      "tokens": 1134
+    },
+    "skills/derive-source-values/SKILL.md": {
+      "sha256": "988ff769c947d666ecdeebdd3b809d884b9943cb5b704c5062d05b1ff1b78702",
+      "tokens": 430
+    },
+    "skills/map-context/SKILL.md": {
+      "sha256": "a1a7ee2028516d89b13804ead7a8cd82968ffe3d9f4e62dd026284473087ca14",
+      "tokens": 273
+    },
+    "skills/run-external-solvers/SKILL.md": {
+      "sha256": "b0872199b1775c228d119c09b1c9268099eeebbecec7a8af4d057402499c89fe",
+      "tokens": 506
+    },
+    "skills/verify-boundary-contracts/SKILL.md": {
+      "sha256": "f1f16444462dd5ec6c9cfab8ec9ba8380fe168684f0c46f33e1cf2034757d6b7",
+      "tokens": 429
+    },
+    "skills/write-email-prompts/SKILL.md": {
+      "sha256": "463cdf87b7cf4a965ac1bd8968078625a507a4e1baa984035af2d763d3a67f59",
+      "tokens": 239
     }
   }
 }
