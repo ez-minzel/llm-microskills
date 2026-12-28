@@ -5,6 +5,7 @@
 Token counts are cached in `docs/_token-counts.json` from the Gemini `countTokens` API (`gemini-helium`); counts vary by model.
 
 Catalog: https://ez-minzel.github.io/llm-microskills/
+Full text: https://ez-minzel.github.io/llm-microskills/llms-full.txt
 Repository: https://github.com/ez-minzel/llm-microskills
 
 ## Quick start
