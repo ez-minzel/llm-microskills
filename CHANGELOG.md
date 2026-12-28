@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Search indexing and link preview metadata (`docs/robots.txt`, `docs/sitemap.xml`, `docs/llms.txt`, `docs/assets/og.png`, Open Graph/Twitter Card tags, canonical link, and `SoftwareSourceCode` JSON-LD in `docs/_layouts/default.html`, `69ebaca`).
+- Gemini CLI and Cursor plugin manifests (`gemini-extension.json`, `.cursor-plugin/plugin.json`) at version `1.0.0` (`042563c`).
+- Site ownership verification meta tag in `docs/_layouts/default.html` (`b0e4d91`).
+- `docs/llms-full.txt` and `scripts/generates_llms_docs.py`, wired into `scripts/generates-docs-data.py` and `.github/workflows/pages.yml` to regenerate `docs/llms.txt` and `docs/llms-full.txt` with fenced reference blocks.
+- `scripts/updates-readme.py` (with `--check`) to sync `README.md` catalog line and token counts from repository sources.
+
+### Changed
+- Cached exact `gemini-helium` token counts in `docs/_token-counts.json` for all 9 catalog entries (`03989d2`).
+- Documented `gemini-helium` as the token-count reference model in `CONTRIBUTING.md` and `scripts/generates-docs-data.py`, and updated `docs/aligns-contracts.yaml` (`af5a4b1`).
+- Updated `README.md` catalog token counts from estimates to exact `gemini-helium` counts.
+
 ## [1.0.0] - 2026-12-27
 
 Tag `1.0.0` matches `.claude-plugin/plugin.json` (`"version": "1.0.0"`).
