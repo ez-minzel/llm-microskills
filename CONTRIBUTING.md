@@ -45,6 +45,16 @@ After changing installer behavior, test preview mode:
 ./scripts/installs-skills.sh --harnesses all --execution-mode preview
 ```
 
+## Token-count reference model
+
+`gemini-helium` is the reference model for catalog and `docs/llms.txt` token counts; counts vary by model. Refresh `docs/_token-counts.json` after changing a rule or skill:
+
+```bash
+GEMINI_API_KEY=<key> python3 scripts/generates-docs-data.py --refresh-tokens --model gemini-helium
+```
+
+Do not commit API keys or fabricate counts when no key is available.
+
 ## PR checklist
 
 - [ ] Give each file one job and explicit trigger and skip conditions.

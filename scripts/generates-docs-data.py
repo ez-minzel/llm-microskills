@@ -230,7 +230,7 @@ def counted_gemini_tokens(
     if (not MODEL_PATTERN.fullmatch(model)) or (model in (".", "..")) or (".." in model):
         raise validator_module.Validation_Error(
             f"Model ID '{model}' contains disallowed characters. "
-            "Pass a valid Gemini model ID such as gemini-3.5-flash-lite."
+            "Pass a valid Gemini model ID such as gemini-helium."
         )
     url = f"{GEMINI_API_BASE}/{model}:countTokens"
     body = json.dumps({"contents": [{"parts": [{"text": normalized_text}]}]}).encode("utf-8")

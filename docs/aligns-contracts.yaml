@@ -10,6 +10,7 @@ docs:
   site_description: '[^\r\n]{1,300}'
   description_text: '[^\r\n]{0,1024}'
   https_url: 'https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~/%\-]+)?'
+  page_path: '/[A-Za-z0-9._~/%\-]*'
   section_id: "main|rules|skills|install"
   copy_target_id: "cmd-cli|cmd-cli-selected|cmd-claude|cmd-bash-preview|cmd-bash-install|cmd-bash-remove|cmd-pwsh-preview|cmd-pwsh-install|cmd-pwsh-remove"
   copy_button_state: "copied|error"
@@ -54,7 +55,17 @@ default-layout:
   page_context:
     title?: docs.title_text
     description?: docs.site_description
+    url?: docs.page_path
     layout: "default"
+
+  seo_metadata:
+    canonical_url: docs.https_url
+    og_image_url: 'https://ez-minzel\.github\.io/llm-microskills/assets/og\.png'
+    og_image_width: 1200..1200
+    og_image_height: 630..630
+    og_type: "website"
+    twitter_card: "summary_large_image"
+    schema_type: "SoftwareSourceCode"
 
   site_context:
     title: docs.title_text
