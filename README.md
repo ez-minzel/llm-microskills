@@ -43,13 +43,13 @@ They create no repository files; pick only the failure mode to patch.
 
 | Skill | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | 39 | ~1,003 | Compacts bloated skills/rules via 13 regex checks, preserving triggers, polarity, literals, recovery branches. |
-| [`map-context`](skills/map-context/SKILL.md) | 36 | ~234 | Creates a read-only impact map before multi-file or unfamiliar edits; asks approval first. |
-| [`complete-research`](skills/complete-research/SKILL.md) | 27 | ~504 | Runs parallel primary-source subagents so orchestrators don't end research early. |
-| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | 21 | ~489 | Routes exact math, dates, parsing, and constraints to Python stdlib or available solvers (SymPy, Z3, Lean), then falsifies results externally. |
-| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | 21 | ~192 | Prompts subagents in email format and strips chat filler. |
-| [`derive-source-values`](skills/derive-source-values/SKILL.md) | 12 | ~408 | Replaces hardcoded mirrors with validated loads from one canonical source. |
-| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | 12 | ~454 | Verifies HTTP, event, and RPC boundaries against one schema with lint, breaking-change diff, and violation tests. |
+| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | 39 | 1,134 | Compacts bloated skills/rules via 13 regex checks, preserving triggers, polarity, literals, recovery branches. |
+| [`map-context`](skills/map-context/SKILL.md) | 36 | 273 | Creates a read-only impact map before multi-file or unfamiliar edits; asks approval first. |
+| [`complete-research`](skills/complete-research/SKILL.md) | 27 | 505 | Runs parallel primary-source subagents so orchestrators don't end research early. |
+| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | 21 | 506 | Routes exact math, dates, parsing, and constraints to Python stdlib or available solvers (SymPy, Z3, Lean), then falsifies results externally. |
+| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | 21 | 239 | Prompts subagents in email format and strips chat filler. |
+| [`derive-source-values`](skills/derive-source-values/SKILL.md) | 12 | 430 | Replaces hardcoded mirrors with validated loads from one canonical source. |
+| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | 12 | 429 | Verifies HTTP, event, and RPC boundaries against one schema with lint, breaking-change diff, and violation tests. |
 
 ### Opt-in repository convention (1 skill)
 
@@ -57,7 +57,7 @@ Install separately only for per-folder static contract files.
 
 | Skill | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`align-contracts`](skills/align-contracts/SKILL.md) | 36 | ~638 | Requires agents to read, create, and update `aligns-contracts.yaml` in every code folder. |
+| [`align-contracts`](skills/align-contracts/SKILL.md) | 36 | 725 | Requires agents to read, create, and update `aligns-contracts.yaml` in every code folder. |
 
 ### Always-on rule (1 rule)
 
@@ -65,7 +65,7 @@ Always-on rules load every session; skills load only when invoked.
 
 | Rule | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`check-process-rules`](rules/check-process-rules.md) | 27 | 364 | Checks explicit process rules against tool evidence before irreversible actions and at completion. |
+| [`check-process-rules`](rules/check-process-rules.md) | 27 | 389 | Checks explicit process rules against tool evidence before irreversible actions and at completion. |
 
 ## Install
 
