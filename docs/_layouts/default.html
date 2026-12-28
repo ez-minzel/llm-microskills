@@ -3,10 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ page.title | default: site.title | escape }}</title>
-  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  {%- assign page_title = page.title | default: site.title -%}
+  {%- assign page_description = page.description | default: site.description -%}
+  {%- assign page_path = page.url | default: "/" | replace: "index.html", "" -%}
+  {%- assign canonical_url = "https://ez-minzel.github.io/llm-microskills" | append: page_path -%}
+  {%- assign og_image_url = "https://ez-minzel.github.io/llm-microskills/assets/og.png" %}
+  <title>{{ page_title | escape }}</title>
+  <meta name="description" content="{{ page_description | escape }}">
+  <link rel="canonical" href="{{ canonical_url | escape }}">
+  <meta property="og:title" content="{{ page_title | escape }}">
+  <meta property="og:description" content="{{ page_description | escape }}">
+  <meta property="og:url" content="{{ canonical_url | escape }}">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ og_image_url | escape }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LLM Microskills: Small skills and rules for coding harnesses.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title | escape }}">
+  <meta name="twitter:description" content="{{ page_description | escape }}">
+  <meta name="twitter:image" content="{{ og_image_url | escape }}">
+  <meta name="twitter:image:alt" content="LLM Microskills: Small skills and rules for coding harnesses.">
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/logo.svg' | relative_url }}">
   <link rel="stylesheet" href="{{ '/styles.css' | relative_url }}">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": {{ page_title | jsonify | replace: "</", "<\/" }},
+    "description": {{ page_description | jsonify | replace: "</", "<\/" }},
+    "url": {{ canonical_url | jsonify | replace: "</", "<\/" }},
+    "codeRepository": "https://github.com/ez-minzel/llm-microskills",
+    "license": "https://github.com/ez-minzel/llm-microskills/blob/main/LICENSE",
+    "programmingLanguage": "Markdown",
+    "image": {{ og_image_url | jsonify | replace: "</", "<\/" }}
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

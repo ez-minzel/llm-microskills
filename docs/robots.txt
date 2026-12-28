@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ez-minzel.github.io/llm-microskills/sitemap.xml

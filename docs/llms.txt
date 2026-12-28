@@ -1,0 +1,48 @@
+# LLM Microskills
+
+> Plain-Markdown skills and rules for coding harnesses: 8 Agent Skills (204 lines total, 12–39 each) and 1 always-on rule (27 lines). Each microskill targets one documented failure mode, states when to skip, and stays auditable in seconds. Licensed under Apache-2.0.
+
+Token counts are cached in `docs/_token-counts.json` from the Gemini `countTokens` API (`gemini-helium`); counts vary by model.
+
+Catalog: https://ez-minzel.github.io/llm-microskills/
+Repository: https://github.com/ez-minzel/llm-microskills
+
+## Quick start
+
+Inspect available skills without modifying your machine:
+
+```bash
+npx skills add ez-minzel/llm-microskills --list
+```
+
+## Drop-in microskills (7 skills)
+
+These create no repository files; install only the failure mode you want to address.
+
+- [compress-agent-skills](https://github.com/ez-minzel/llm-microskills/blob/main/skills/compress-agent-skills/SKILL.md) (39 lines, 1134 tokens): Compact SKILL.md or rule files; cut filler, bold-label bullets, arbitrary numbered lists, redundant wrappers, and prose-friendly lists; keep YAML schema, triggers, polarity, literals, and error branches. Use on bloated skills; skip general prose/docs.
+- [map-context](https://github.com/ez-minzel/llm-microskills/blob/main/skills/map-context/SKILL.md) (36 lines, 273 tokens): Before you edit multiple files or unfamiliar code, create a read-only impact map; skip trivial single-file edits and questions.
+- [complete-research](https://github.com/ez-minzel/llm-microskills/blob/main/skills/complete-research/SKILL.md) (27 lines, 505 tokens): Research complex topics with parallel subagents that independently search and analyze; then synthesize an evidence-based report. Use this skill to survey broadly, investigate from multiple angles, or compare exhaustively. To find simple facts, skip this skill.
+- [run-external-solvers](https://github.com/ez-minzel/llm-microskills/blob/main/skills/run-external-solvers/SKILL.md) (21 lines, 506 tokens): Route exact arithmetic, algebra, combinatorics, constraint satisfaction, and formal verification to solvers (Python, SymPy, Z3, Lean); falsify externally. Use for computation/constraint-bound tasks; skip prose, opinions, recall, code/doc lookup.
+- [write-email-prompts](https://github.com/ez-minzel/llm-microskills/blob/main/skills/write-email-prompts/SKILL.md) (21 lines, 239 tokens): Prompt subagents by email for every subagent prompt and strip chat filler. Skip direct user-facing replies unless requested.
+- [derive-source-values](https://github.com/ez-minzel/llm-microskills/blob/main/skills/derive-source-values/SKILL.md) (12 lines, 430 tokens): Derive data from one canonical source—filesystems, JSON/TOML/YAML, databases, or build-time manifests; never hardcode lists, registries, configs, or duplicate literals. Use for hand-maintained copies. Skip one-off constants, test fixtures, migrations; for cross-service wire schemas, use verify-boundary-contracts.
+- [verify-boundary-contracts](https://github.com/ez-minzel/llm-microskills/blob/main/skills/verify-boundary-contracts/SKILL.md) (12 lines, 429 tokens): Stop silent field drift, breaking changes, and happy-path-only tests across frontend/backend, service, or parallel-agent boundaries. Apply to shared HTTP, event, or RPC schema changes (OpenAPI, AsyncAPI, Protobuf, JSON Schema, TypeSpec). Skip single-module edits with no independent consumer.
+
+## Opt-in repository convention (1 skill)
+
+Install separately only if your repository adopts per-folder static contract files.
+
+- [align-contracts](https://github.com/ez-minzel/llm-microskills/blob/main/skills/align-contracts/SKILL.md) (36 lines, 725 tokens): Require agents to read, create, and revise `aligns-contracts.yaml` in every code folder. Activate before exploring or editing code and after changes; skip non-code folders (e.g., docs, static assets).
+
+## Always-on rule (1 rule)
+
+Always-on rules load every session; skills load only when invoked.
+
+- [check-process-rules](https://github.com/ez-minzel/llm-microskills/blob/main/rules/check-process-rules.md) (27 lines, 389 tokens): Extract explicit process rules from prompts, active SKILL.md files, AGENTS.md/CLAUDE.md, specs, and system instructions into a testable checklist; verify each rule with observable evidence before irreversible actions and at completion.
+
+## Documentation
+
+- [README](https://github.com/ez-minzel/llm-microskills/blob/main/README.md): Installation options, harness support, and catalog overview.
+- [SECURITY](https://github.com/ez-minzel/llm-microskills/blob/main/SECURITY.md): Audit steps, network behavior, and vulnerability reporting.
+- [CONTRIBUTING](https://github.com/ez-minzel/llm-microskills/blob/main/CONTRIBUTING.md): Size guidelines and validator checks.
+- [CHANGELOG](https://github.com/ez-minzel/llm-microskills/blob/main/CHANGELOG.md): Release history linked to commits.
+- [LICENSE](https://github.com/ez-minzel/llm-microskills/blob/main/LICENSE): Apache-2.0 License.
