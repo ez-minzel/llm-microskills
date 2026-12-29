@@ -1,0 +1,163 @@
+tests:
+  # Shared test contracts
+  bool: true | false
+  non_negative_int: 0..10000000
+  utf8_text: '(.|\r|\n)*'
+  path_string: '[^\r\n]{1,4096}'
+
+conftest:
+  REPOSITORY_ROOT: tests.path_string
+  SCRIPTS_ROOT: tests.path_string
+  TESTS_ROOT: tests.path_string
+
+  created_sample_repo:
+    arguments:
+      root: tests.path_string
+      skills: [[tests.utf8_text, ...3], ...]
+      rules: [[tests.utf8_text, ...3], ...]
+      readme_text: tests.utf8_text
+      cached_tokens?: _ | null
+    variables:
+      counts: _
+      skill_dir?: tests.path_string
+      content?: tests.utf8_text
+      skill_file?: tests.path_string
+      rel_path?: tests.path_string
+      digest?: '[0-9a-f]{64}'
+      rules_dir?: tests.path_string
+      rule_file?: tests.path_string
+      docs_dir?: tests.path_string
+    exceptions: []
+    returns: [tests.path_string]
+
+  loaded_updater_module:
+    arguments: {}
+    variables:
+      module_name: "updates_readme_cli"
+      script_path: tests.path_string
+      spec: _ | null
+      module: _
+    exceptions: [_]
+    returns: [_]
+
+test_quality_gates:
+  REPOSITORY_ROOT: tests.path_string
+
+  run_gate:
+    arguments:
+      command: [tests.utf8_text, ...+]
+      timeout_seconds?: 1..600
+    variables: {}
+    exceptions: []
+    returns: [_]
+
+  test_ruff_lint_and_security_rules_pass:
+    arguments: {}
+    variables:
+      result: _
+    exceptions: [_]
+    returns: [null]
+
+  test_pyright_typecheck_passes:
+    arguments: {}
+    variables:
+      result: _
+    exceptions: [_]
+    returns: [null]
+
+  test_bandit_security_scan_passes:
+    arguments: {}
+    variables:
+      result: _
+    exceptions: [_]
+    returns: [null]
+
+  test_vulture_dead_code_scan_passes:
+    arguments: {}
+    variables:
+      result: _
+    exceptions: [_]
+    returns: [null]
+
+  test_pip_audit_dependency_probe_passes_and_excludes_semgrep:
+    arguments: {}
+    variables:
+      lock_text: tests.utf8_text
+      precommit_text: tests.utf8_text
+      result: _
+    exceptions: [_]
+    returns: [null]
+
+  test_pre_commit_config_and_hooks_pass:
+    arguments: {}
+    variables:
+      validate: _
+      run_all: _
+    exceptions: [_]
+    returns: [null]
+
+  test_repository_validators_pass:
+    arguments: {}
+    variables:
+      skills_res: _
+      readme_res: _
+    exceptions: [_]
+    returns: [null]
+
+test_updates_readme_fuzz:
+  DIAGNOSTIC_PATTERN: _
+  HYPOFUZZ_SETTINGS: _
+  MARKER_TOKENS: [tests.utf8_text, ...13]
+  CLI_TOKENS: [tests.utf8_text, ...16]
+
+  assert_clean_diagnostic:
+    arguments:
+      message: tests.utf8_text
+    variables: {}
+    exceptions: [_]
+    returns: [null]
+
+  test_hypofuzz_table_escaping_oracle:
+    arguments:
+      raw_text: tests.utf8_text
+    variables:
+      escaped?: tests.utf8_text
+    exceptions: [_]
+    returns: [null]
+
+  test_hypofuzz_marker_replacement_oracle:
+    arguments:
+      readme_text: tests.utf8_text
+      summary_body: tests.utf8_text
+      catalog_body: tests.utf8_text
+    variables:
+      slots: _
+      first?: tests.utf8_text
+      keys_first?: [tests.utf8_text, ...]
+      second?: tests.utf8_text
+      keys_second?: [tests.utf8_text, ...]
+    exceptions: [_]
+    returns: [null]
+
+  test_hypofuzz_cli_parser_oracle:
+    arguments:
+      argv: [tests.utf8_text, ...]
+    variables:
+      options?: _
+    exceptions: [_]
+    returns: [null]
+
+  test_hypothesis_fuzz_cli_runs_property_campaign:
+    arguments: {}
+    variables:
+      hypothesis_bin: tests.path_string | null
+      process: _
+      captured_lines: [tests.utf8_text, ...]
+      started: tests.bool
+      deadline: 0.0..1000000000000.0
+      line?: tests.utf8_text
+      remaining_out: tests.utf8_text
+      stdout_text: tests.utf8_text
+      stderr_text: tests.utf8_text
+    exceptions: [_]
+    returns: [null]

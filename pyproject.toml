@@ -1,0 +1,25 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "S", "UP", "SIM", "C4", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101", "S603"]
+
+[tool.pyright]
+pythonVersion = "3.13"
+include = ["scripts", "tests"]
+extraPaths = ["scripts", "tests"]
+typeCheckingMode = "standard"
+
+[tool.bandit]
+targets = ["scripts"]
+
+[tool.vulture]
+paths = ["scripts"]
+min_confidence = 80
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
