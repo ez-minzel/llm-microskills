@@ -66,7 +66,7 @@ Always-on rules load every session; skills load only when invoked.
 
 | Rule | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`manage-context-stack`](rules/manage-context-stack.md) | 51 | ~680 | Track tasks, prerequisites, and searchable post-mortems in ./agents/context.db (SQLite LIFO stack with FTS5). Skip raw chat history. |
+| [`manage-context-stack`](rules/manage-context-stack.md) | 51 | 727 | Track tasks, prerequisites, and searchable post-mortems in ./agents/context.db (SQLite LIFO stack with FTS5). Skip raw chat history. |
 | [`check-process-rules`](rules/check-process-rules.md) | 27 | 389 | Extract explicit process rules from prompts, active SKILL.md files, AGENTS.md/CLAUDE.md, specs, and system instructions into a testable checklist; verify each rule with observable evidence before irreversible actions and at completion. |
 <!-- /auto -->
 
