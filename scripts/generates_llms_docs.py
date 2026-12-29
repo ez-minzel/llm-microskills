@@ -26,9 +26,19 @@ DOCUMENTATION_LINKS = (
 )
 
 
+def integer_field(entry: dict[str, object], key: str) -> int:
+    value = entry[key]
+    if isinstance(value, bool) or (not isinstance(value, int)):
+        raise TypeError(
+            f"Catalog entry field '{key}' holds a non-integer value. "
+            "Pass integer metrics when rendering llms documentation."
+        )
+    return value
+
+
 def formatted_tokens(entry: dict[str, object]) -> str:
     prefix = "~" if bool(entry["is_estimated"]) else ""
-    return f"{prefix}{int(entry['tokens'])} tokens"
+    return f"{prefix}{integer_field(entry, 'tokens')} tokens"
 
 
 def formatted_summary(
@@ -40,13 +50,13 @@ def formatted_summary(
 
     parts: list[str] = []
     if skills:
-        skill_lines = [int(item["lines"]) for item in skills]
+        skill_lines = [integer_field(item, "lines") for item in skills]
         parts.append(
             f"{len(skills)} {skill_word} "
             f"({sum(skill_lines)} lines total, {min(skill_lines)}–{max(skill_lines)} each)"
         )
     if rules:
-        rule_lines = sum(int(item["lines"]) for item in rules)
+        rule_lines = sum(integer_field(item, "lines") for item in rules)
         parts.append(f"{len(rules)} always-on {rule_word} ({rule_lines} lines)")
     return " and ".join(parts)
 
@@ -54,7 +64,7 @@ def formatted_summary(
 def formatted_item_line(entry: dict[str, object]) -> str:
     name = str(entry["name"])
     url = str(entry["url"])
-    line_count = int(entry["lines"])
+    line_count = integer_field(entry, "lines")
     token_text = formatted_tokens(entry)
     description = str(entry["description"])
     return f"- [{name}]({url}) ({line_count} lines, {token_text}): {description}"
@@ -63,7 +73,10 @@ def formatted_item_line(entry: dict[str, object]) -> str:
 def sorted_entries(
     entries: list[dict[str, object]],
 ) -> list[dict[str, object]]:
-    return sorted(entries, key=lambda item: (-int(item["lines"]), str(item["name"])))
+    return sorted(
+        entries,
+        key=lambda item: (-integer_field(item, "lines"), str(item["name"])),
+    )
 
 
 def split_skills(
@@ -191,7 +204,7 @@ def rendered_llms_full(
         _, relative_path, file_path = sources[name]
         raw_text = file_path.read_bytes().decode("utf-8")
         normalized_text = raw_text.replace("\r\n", "\n").replace("\r", "\n")
-        line_count = int(entry["lines"])
+        line_count = integer_field(entry, "lines")
         token_text = formatted_tokens(entry)
         lines.extend([
             "",
@@ -218,7 +231,7 @@ def write_text_atomically(
                 f"Output file '{target_path.name}' uses a symlink. "
                 "Keep output files as regular paths inside the repository."
             )
-        if (current == repo_root) or (current == stop_resolved) or (current.parent == current):
+        if (current in (repo_root, stop_resolved)) or (current.parent == current):
             break
         current = current.parent
 

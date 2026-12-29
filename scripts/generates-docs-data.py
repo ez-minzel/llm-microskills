@@ -13,8 +13,8 @@ import re
 import sys
 import tempfile
 import urllib.error
-import urllib.request
 import urllib.parse
+import urllib.request
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parent.parent
 RULES_ROOT = REPOSITORY_ROOT / "rules"
@@ -69,7 +69,13 @@ def frontmatter_section(normalized_text: str) -> str | None:
     return None
 
 
-def ensured_source_root(root_path: pathlib.Path, label: str, validator_module) -> bool:
+def ensured_source_root(
+    root_path: pathlib.Path,
+    label: str,
+    validator_module,
+    repository_root: pathlib.Path | None = None,
+) -> bool:
+    repo_boundary = repository_root if repository_root is not None else REPOSITORY_ROOT
     if root_path.is_symlink():
         raise validator_module.Validation_Error(
             f"Source directory '{label}' uses a symlink. "
@@ -77,7 +83,7 @@ def ensured_source_root(root_path: pathlib.Path, label: str, validator_module) -
         )
     if not root_path.exists():
         return False
-    if (not root_path.is_dir()) or (not is_safe_subpath(root_path, REPOSITORY_ROOT)):
+    if (not root_path.is_dir()) or (not is_safe_subpath(root_path, repo_boundary)):
         raise validator_module.Validation_Error(
             f"Source directory '{label}' is invalid or escapes the repository. "
             f"Store {label} as a regular directory inside the repository."
@@ -109,6 +115,7 @@ class No_Redirect_Handler(urllib.request.HTTPRedirectHandler):
     """Reject HTTP redirects so API credentials never forward across origins."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        del msg, newurl
         raise urllib.error.HTTPError(
             req.full_url,
             code,
@@ -124,7 +131,7 @@ def has_symlink_in_chain(target_path: pathlib.Path, stop_root: pathlib.Path) -> 
     while True:
         if current.is_symlink():
             return True
-        if current == stop_root or current == stop_resolved or current.parent == current:
+        if (current in (stop_root, stop_resolved)) or (current.parent == current):
             return False
         current = current.parent
 
@@ -191,23 +198,32 @@ def is_valid_token_count(value: object) -> bool:
     return isinstance(value, int) and (not isinstance(value, bool)) and (value >= 0)
 
 
-def loaded_token_cache(validator_module) -> dict[str, object]:
-    if has_symlink_in_chain(TOKEN_CACHE_PATH, REPOSITORY_ROOT):
+def loaded_token_cache(
+    validator_module,
+    repository_root: pathlib.Path | None = None,
+) -> dict[str, object]:
+    repo_boundary = repository_root if repository_root is not None else REPOSITORY_ROOT
+    cache_path = (
+        TOKEN_CACHE_PATH
+        if repository_root is None
+        else (repository_root / "docs" / "_token-counts.json")
+    )
+    if has_symlink_in_chain(cache_path, repo_boundary):
         raise validator_module.Validation_Error(
             "Token cache 'docs/_token-counts.json' uses a symlink. "
             "Replace it with a regular file inside the repository."
         )
-    if not TOKEN_CACHE_PATH.exists():
+    if not cache_path.exists():
         return {"counts": {}}
-    if (not TOKEN_CACHE_PATH.is_file()) or (
-        not is_safe_subpath(TOKEN_CACHE_PATH, REPOSITORY_ROOT)
+    if (not cache_path.is_file()) or (
+        not is_safe_subpath(cache_path, repo_boundary)
     ):
         raise validator_module.Validation_Error(
             "Token cache 'docs/_token-counts.json' escapes the repository. "
             "Store it as a regular file under docs/."
         )
     try:
-        data = json.loads(TOKEN_CACHE_PATH.read_text(encoding="utf-8"))
+        data = json.loads(cache_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise validator_module.Validation_Error(
             f"Token cache failed to parse ({error}). "
@@ -233,9 +249,15 @@ def counted_gemini_tokens(
             "Pass a valid Gemini model ID such as gemini-helium."
         )
     url = f"{GEMINI_API_BASE}/{model}:countTokens"
+    parsed_url = urllib.parse.urlparse(url)
+    if (parsed_url.scheme != "https") or (not parsed_url.netloc):
+        raise validator_module.Validation_Error(
+            "Gemini countTokens endpoint violates HTTPS scheme rules. "
+            "Use an HTTPS endpoint for token counting."
+        )
     body = json.dumps({"contents": [{"parts": [{"text": normalized_text}]}]}).encode("utf-8")
     request = urllib.request.Request(
-        url,
+        f"https://{parsed_url.netloc}{parsed_url.path}",
         data=body,
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         method="POST",
@@ -293,7 +315,8 @@ def refreshed_token_cache(
         )
     updated_counts: dict[str, dict[str, object]] = {}
     for _, relative_path, file_path in sources:
-        normalized_text = file_path.read_bytes().decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        raw_text = file_path.read_bytes().decode("utf-8")
+        normalized_text = raw_text.replace("\r\n", "\n").replace("\r", "\n")
         updated_counts[relative_path] = {
             "sha256": text_digest(normalized_text),
             "tokens": counted_gemini_tokens(normalized_text, model, api_key, validator_module),
@@ -374,32 +397,42 @@ def entry_payload(
     }
 
 
-def rule_sources(validator_module) -> list[tuple[str, str, pathlib.Path]]:
-    if not ensured_source_root(RULES_ROOT, "rules/", validator_module):
+def rule_sources(
+    validator_module,
+    repository_root: pathlib.Path | None = None,
+) -> list[tuple[str, str, pathlib.Path]]:
+    repo_boundary = repository_root if repository_root is not None else REPOSITORY_ROOT
+    rules_root = RULES_ROOT if repository_root is None else (repository_root / "rules")
+    if not ensured_source_root(rules_root, "rules/", validator_module, repo_boundary):
         return []
     sources: list[tuple[str, str, pathlib.Path]] = []
-    for rule_file in sorted(RULES_ROOT.glob("*.md")):
+    for rule_file in sorted(rules_root.glob("*.md")):
         if rule_file.is_symlink() or (not rule_file.is_file()):
             continue
-        if not is_safe_subpath(rule_file, RULES_ROOT):
+        if not is_safe_subpath(rule_file, rules_root):
             continue
         sources.append((rule_file.stem, f"rules/{rule_file.name}", rule_file))
     return sources
 
 
-def skill_sources(validator_module) -> list[tuple[str, str, pathlib.Path]]:
-    if not ensured_source_root(SKILLS_ROOT, "skills/", validator_module):
+def skill_sources(
+    validator_module,
+    repository_root: pathlib.Path | None = None,
+) -> list[tuple[str, str, pathlib.Path]]:
+    repo_boundary = repository_root if repository_root is not None else REPOSITORY_ROOT
+    skills_root = SKILLS_ROOT if repository_root is None else (repository_root / "skills")
+    if not ensured_source_root(skills_root, "skills/", validator_module, repo_boundary):
         return []
     sources: list[tuple[str, str, pathlib.Path]] = []
-    for skill_dir in sorted(SKILLS_ROOT.iterdir()):
+    for skill_dir in sorted(skills_root.iterdir()):
         if skill_dir.is_symlink() or (not skill_dir.is_dir()):
             continue
-        if not is_safe_subpath(skill_dir, SKILLS_ROOT):
+        if not is_safe_subpath(skill_dir, skills_root):
             continue
         manifest = skill_dir / "SKILL.md"
         if manifest.is_symlink() or (not manifest.is_file()):
             continue
-        if not is_safe_subpath(manifest, SKILLS_ROOT):
+        if not is_safe_subpath(manifest, skills_root):
             continue
         sources.append((skill_dir.name, f"skills/{skill_dir.name}/SKILL.md", manifest))
     return sources

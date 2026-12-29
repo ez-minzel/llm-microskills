@@ -4,7 +4,7 @@
 
 <h1 align="center">LLM Microskills</h1>
 
-<p align="center">Plain-Markdown skills and rules for coding harnesses: <!-- auto:summary -->8 skills, 204 lines (12–39 each)<!-- /auto -->.</p>
+<p align="center">Plain-Markdown skills and rules for coding harnesses: <!-- auto:summary -->8 skills (204 lines, 12–39 each) and 2 rules (78 lines)<!-- /auto -->.</p>
 
 <p align="center">
   <a href="https://ez-minzel.github.io/llm-microskills/">Browse catalog</a> ·
@@ -37,19 +37,20 @@ npx skills add ez-minzel/llm-microskills --skill compress-agent-skills
 
 `~` = estimated token count until `docs/_token-counts.json` caches it; counts vary by model.
 
+<!-- auto:catalog -->
 ### Drop-in microskills (7 skills)
 
 They create no repository files; pick only the failure mode to patch.
 
 | Skill | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | <!-- auto:skills.compress-agent-skills.lines -->39<!-- /auto --> | <!-- auto:skills.compress-agent-skills.tokens -->1,134<!-- /auto --> | Compacts bloated skills/rules via 13 regex checks, preserving triggers, polarity, literals, recovery branches. |
-| [`map-context`](skills/map-context/SKILL.md) | <!-- auto:skills.map-context.lines -->36<!-- /auto --> | <!-- auto:skills.map-context.tokens -->273<!-- /auto --> | Creates a read-only impact map before multi-file or unfamiliar edits; asks approval first. |
-| [`complete-research`](skills/complete-research/SKILL.md) | <!-- auto:skills.complete-research.lines -->27<!-- /auto --> | <!-- auto:skills.complete-research.tokens -->505<!-- /auto --> | Runs parallel primary-source subagents so orchestrators don't end research early. |
-| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | <!-- auto:skills.run-external-solvers.lines -->21<!-- /auto --> | <!-- auto:skills.run-external-solvers.tokens -->506<!-- /auto --> | Routes exact math, dates, parsing, and constraints to Python stdlib or available solvers (SymPy, Z3, Lean), then falsifies results externally. |
-| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | <!-- auto:skills.write-email-prompts.lines -->21<!-- /auto --> | <!-- auto:skills.write-email-prompts.tokens -->239<!-- /auto --> | Prompts subagents in email format and strips chat filler. |
-| [`derive-source-values`](skills/derive-source-values/SKILL.md) | <!-- auto:skills.derive-source-values.lines -->12<!-- /auto --> | <!-- auto:skills.derive-source-values.tokens -->430<!-- /auto --> | Replaces hardcoded mirrors with validated loads from one canonical source. |
-| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | <!-- auto:skills.verify-boundary-contracts.lines -->12<!-- /auto --> | <!-- auto:skills.verify-boundary-contracts.tokens -->429<!-- /auto --> | Verifies HTTP, event, and RPC boundaries against one schema with lint, breaking-change diff, and violation tests. |
+| [`compress-agent-skills`](skills/compress-agent-skills/SKILL.md) | 39 | 1,134 | Compact SKILL.md or rule files; cut filler, bold-label bullets, arbitrary numbered lists, redundant wrappers, and prose-friendly lists; keep YAML schema, triggers, polarity, literals, and error branches. Use on bloated skills; skip general prose/docs. |
+| [`map-context`](skills/map-context/SKILL.md) | 36 | 273 | Before you edit multiple files or unfamiliar code, create a read-only impact map; skip trivial single-file edits and questions. |
+| [`complete-research`](skills/complete-research/SKILL.md) | 27 | 505 | Research complex topics with parallel subagents that independently search and analyze; then synthesize an evidence-based report. Use this skill to survey broadly, investigate from multiple angles, or compare exhaustively. To find simple facts, skip this skill. |
+| [`run-external-solvers`](skills/run-external-solvers/SKILL.md) | 21 | 506 | Route exact arithmetic, algebra, combinatorics, constraint satisfaction, and formal verification to solvers (Python, SymPy, Z3, Lean); falsify externally. Use for computation/constraint-bound tasks; skip prose, opinions, recall, code/doc lookup. |
+| [`write-email-prompts`](skills/write-email-prompts/SKILL.md) | 21 | 239 | Prompt subagents by email for every subagent prompt and strip chat filler. Skip direct user-facing replies unless requested. |
+| [`derive-source-values`](skills/derive-source-values/SKILL.md) | 12 | 430 | Derive data from one canonical source—filesystems, JSON/TOML/YAML, databases, or build-time manifests; never hardcode lists, registries, configs, or duplicate literals. Use for hand-maintained copies. Skip one-off constants, test fixtures, migrations; for cross-service wire schemas, use verify-boundary-contracts. |
+| [`verify-boundary-contracts`](skills/verify-boundary-contracts/SKILL.md) | 12 | 429 | Stop silent field drift, breaking changes, and happy-path-only tests across frontend/backend, service, or parallel-agent boundaries. Apply to shared HTTP, event, or RPC schema changes (OpenAPI, AsyncAPI, Protobuf, JSON Schema, TypeSpec). Skip single-module edits with no independent consumer. |
 
 ### Opt-in repository convention (1 skill)
 
@@ -57,15 +58,17 @@ Install separately only for per-folder static contract files.
 
 | Skill | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`align-contracts`](skills/align-contracts/SKILL.md) | <!-- auto:skills.align-contracts.lines -->36<!-- /auto --> | <!-- auto:skills.align-contracts.tokens -->725<!-- /auto --> | Requires agents to read, create, and update `aligns-contracts.yaml` in every code folder. |
+| [`align-contracts`](skills/align-contracts/SKILL.md) | 36 | 725 | Require agents to read, create, and revise `aligns-contracts.yaml` in every code folder. Activate before exploring or editing code and after changes; skip non-code folders (e.g., docs, static assets). |
 
-### Always-on rule (1 rule)
+### Always-on rules (2 rules)
 
 Always-on rules load every session; skills load only when invoked.
 
 | Rule | Lines | Tokens | Purpose |
 | :--- | ---: | ---: | :--- |
-| [`check-process-rules`](rules/check-process-rules.md) | <!-- auto:rules.check-process-rules.lines -->27<!-- /auto --> | <!-- auto:rules.check-process-rules.tokens -->389<!-- /auto --> | Checks explicit process rules against tool evidence before irreversible actions and at completion. |
+| [`manage-context-stack`](rules/manage-context-stack.md) | 51 | ~680 | Track tasks, prerequisites, and searchable post-mortems in ./agents/context.db (SQLite LIFO stack with FTS5). Skip raw chat history. |
+| [`check-process-rules`](rules/check-process-rules.md) | 27 | 389 | Extract explicit process rules from prompts, active SKILL.md files, AGENTS.md/CLAUDE.md, specs, and system instructions into a testable checklist; verify each rule with observable evidence before irreversible actions and at completion. |
+<!-- /auto -->
 
 ## Install
 

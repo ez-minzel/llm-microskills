@@ -275,7 +275,9 @@ generates-docs-data:
       root_path: scripts.path_string
       label: generates-docs-data.source_label
       validator_module: _
-    variables: {}
+      repository_root?: scripts.path_string | null
+    variables:
+      repo_boundary: scripts.path_string
     exceptions: [validates-skills.Validation_Error]
     returns: [scripts.bool]
 
@@ -327,7 +329,10 @@ generates-docs-data:
   loaded_token_cache:
     arguments:
       validator_module: _
+      repository_root?: scripts.path_string | null
     variables:
+      repo_boundary: scripts.path_string
+      cache_path: scripts.path_string
       data?: generates-docs-data.token_counts_cache
     exceptions: [validates-skills.Validation_Error]
     returns: [generates-docs-data.token_counts_cache]
@@ -340,6 +345,7 @@ generates-docs-data:
       validator_module: _
     variables:
       url: docs.https_url
+      parsed_url: _
       body: _
       request: _
       opener: _
@@ -396,7 +402,10 @@ generates-docs-data:
   rule_sources:
     arguments:
       validator_module: _
+      repository_root?: scripts.path_string | null
     variables:
+      repo_boundary: scripts.path_string
+      rules_root: scripts.path_string
       sources: [generates-docs-data.source_tuple, ...]
       rule_file?: scripts.path_string
     exceptions: [validates-skills.Validation_Error]
@@ -405,7 +414,10 @@ generates-docs-data:
   skill_sources:
     arguments:
       validator_module: _
+      repository_root?: scripts.path_string | null
     variables:
+      repo_boundary: scripts.path_string
+      skills_root: scripts.path_string
       sources: [generates-docs-data.source_tuple, ...]
       skill_dir?: scripts.path_string
       manifest?: scripts.path_string
@@ -454,6 +466,15 @@ generates_llms_docs:
   DOCUMENTATION_LINKS: [_, ...5]
 
   # Functions
+  integer_field:
+    arguments:
+      entry: generates-docs-data.catalog_entry
+      key: "lines|tokens"
+    variables:
+      value: _
+    exceptions: [_]
+    returns: [generates-docs-data.non_negative_int]
+
   formatted_tokens:
     arguments:
       entry: generates-docs-data.catalog_entry
@@ -577,23 +598,403 @@ generates_llms_docs:
     exceptions: [validates-skills.Validation_Error]
     returns: [null]
 
-updates-readme:
+renders_readme_catalog:
   # Module variables
-  REPOSITORY_ROOT: scripts.path_string
-  README_PATH: scripts.path_string
   OPEN_MARKER_PREFIX: '<!-- auto:'
+  OPEN_MARKER_SUFFIX: ' -->'
   CLOSE_MARKER: '<!-- /auto -->'
-  MARKER_PATTERN: _
+  MARKER_KEY_CHARS: _
+  MAXIMUM_KEY_LENGTH: 128..128
+  MAXIMUM_NAME_LENGTH: 64..64
+  NAME_PATTERN: _
+  PATH_SEGMENT_PATTERN: _
+  ANSI_ESCAPE_PATTERN: _
+  WHITESPACE_PATTERN: _
+  PIPE_RUN_PATTERN: _
+  EMPTY_SECTION_NOTE: scripts.non_empty_text
+  DROP_IN_SECTION: renders_readme_catalog.Section_Spec
+  OPT_IN_SECTION: renders_readme_catalog.Section_Spec
+  RULES_SECTION: renders_readme_catalog.Section_Spec
 
   # Types and structures
-  marker_key: '[a-z0-9._\-]+'
+  marker_key: '[a-z0-9._\-]{1,128}'
   token_cell_text: '~?[0-9][0-9,]*'
+  relative_path_text: '[A-Za-z0-9._\-]+(/[A-Za-z0-9._\-]+)*'
+
+  Catalog_Error:
+    message: scripts.diagnostic_message
+
+  Catalog_Entry:
+    name: validates-skills.skill_name
+    relative_path: renders_readme_catalog.relative_path_text
+    description: scripts.single_line_text
+    lines: generates-docs-data.non_negative_int
+    tokens: generates-docs-data.non_negative_int
+    is_estimated: scripts.bool
+
+  Section_Spec:
+    singular_title: scripts.non_empty_text
+    plural_title: scripts.non_empty_text
+    singular_noun: scripts.non_empty_text
+    plural_noun: scripts.non_empty_text
+    column_label: scripts.non_empty_text
+    intro_text: scripts.non_empty_text
+
+  Marker_Span:
+    body_start: generates-docs-data.non_negative_int
+    key: renders_readme_catalog.marker_key
+    close_index: generates-docs-data.non_negative_int
 
   slot_map:
-    '[a-z0-9._\-]+': scripts.single_line_text
+    '[a-z0-9._\-]{1,128}': scripts.utf8_text
 
-  cli_arguments:
-    check: scripts.bool
+  # Functions
+  is_non_negative_int:
+    arguments:
+      value: _
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_valid_marker_key:
+    arguments:
+      key: scripts.utf8_text
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_valid_entry_name:
+    arguments:
+      entry_name: scripts.utf8_text
+    variables: {}
+    exceptions: []
+    returns: [scripts.bool]
+
+  is_valid_relative_path:
+    arguments:
+      relative_path: scripts.utf8_text
+    variables:
+      segment?: scripts.utf8_text
+    exceptions: []
+    returns: [scripts.bool]
+
+  sanitized_terminal_text:
+    arguments:
+      raw_text: scripts.utf8_text
+    variables:
+      stripped: scripts.utf8_text
+      cleaned: [scripts.utf8_text, ...]
+    exceptions: []
+    returns: [scripts.single_line_text]
+
+  pluralized_label:
+    arguments:
+      count: generates-docs-data.non_negative_int
+      singular: scripts.non_empty_text
+      plural: scripts.non_empty_text
+    variables:
+      noun: scripts.non_empty_text
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.non_empty_text]
+
+  formatted_token_cell:
+    arguments:
+      token_count: generates-docs-data.non_negative_int
+      is_estimated: scripts.bool
+    variables:
+      prefix: '~?'
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [renders_readme_catalog.token_cell_text]
+
+  escaped_table_cell:
+    arguments:
+      raw_text: scripts.utf8_text
+    variables:
+      stripped: scripts.utf8_text
+      single_line: scripts.single_line_text
+      filtered: scripts.non_empty_text
+      safe_html: scripts.non_empty_text
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.non_empty_text]
+
+  validated_catalog_entry:
+    arguments:
+      entry: renders_readme_catalog.Catalog_Entry
+    variables: {}
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [renders_readme_catalog.Catalog_Entry]
+
+  sorted_catalog_entries:
+    arguments:
+      entries: [renders_readme_catalog.Catalog_Entry, ...]
+    variables:
+      validated: [renders_readme_catalog.Catalog_Entry, ...]
+      seen_names: [validates-skills.skill_name, ...]
+      checked?: renders_readme_catalog.Catalog_Entry
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [[renders_readme_catalog.Catalog_Entry, ...]]
+
+  rendered_catalog_row:
+    arguments:
+      entry: renders_readme_catalog.Catalog_Entry
+    variables:
+      checked: renders_readme_catalog.Catalog_Entry
+      token_cell: renders_readme_catalog.token_cell_text
+      purpose_cell: scripts.non_empty_text
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.non_empty_text]
+
+  rendered_catalog_section:
+    arguments:
+      section_spec: renders_readme_catalog.Section_Spec
+      entries: [renders_readme_catalog.Catalog_Entry, ...]
+    variables:
+      ordered: [renders_readme_catalog.Catalog_Entry, ...]
+      title: scripts.non_empty_text
+      count_label: scripts.non_empty_text
+      lines: [scripts.utf8_text, ...+]
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.utf8_text]
+
+  formatted_summary:
+    arguments:
+      rules: [renders_readme_catalog.Catalog_Entry, ...]
+      skills: [renders_readme_catalog.Catalog_Entry, ...]
+    variables:
+      ordered_rules: [renders_readme_catalog.Catalog_Entry, ...]
+      ordered_skills: [renders_readme_catalog.Catalog_Entry, ...]
+      parts: [scripts.non_empty_text, ...0..2]
+      skill_lines?: [generates-docs-data.non_negative_int, ...]
+      rule_lines?: generates-docs-data.non_negative_int
+      label?: scripts.non_empty_text
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.non_empty_text]
+
+  rendered_catalog:
+    arguments:
+      rules: [renders_readme_catalog.Catalog_Entry, ...]
+      skills: [renders_readme_catalog.Catalog_Entry, ...]
+      opt_in_names: [validates-skills.skill_name, ...]
+    variables:
+      ordered_skills: [renders_readme_catalog.Catalog_Entry, ...]
+      drop_in: [renders_readme_catalog.Catalog_Entry, ...]
+      opt_in: [renders_readme_catalog.Catalog_Entry, ...]
+      sections: [scripts.utf8_text, ...3]
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.utf8_text]
+
+  validated_slot_values:
+    arguments:
+      slot_values: renders_readme_catalog.slot_map
+    variables: {}
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [null]
+
+  next_marker_span:
+    arguments:
+      readme_text: scripts.utf8_text
+      cursor: generates-docs-data.non_negative_int
+    variables:
+      open_index: -1..10485760
+      close_index: -1..10485760
+      key_start?: generates-docs-data.non_negative_int
+      header_end?: -1..10485760
+      key?: scripts.utf8_text
+      body_start?: generates-docs-data.non_negative_int
+      next_close?: -1..10485760
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [renders_readme_catalog.Marker_Span | null]
+
+  verified_marker_coverage:
+    arguments:
+      slot_values: renders_readme_catalog.slot_map
+      seen_keys: [renders_readme_catalog.marker_key, ...]
+      unknown_keys: [renders_readme_catalog.marker_key, ...]
+    variables:
+      unknown?: scripts.non_empty_text
+      missing_keys: [renders_readme_catalog.marker_key, ...]
+      missing?: scripts.non_empty_text
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [null]
+
+  replaced_readme_text:
+    arguments:
+      readme_text: scripts.utf8_text
+      slot_values: renders_readme_catalog.slot_map
+    variables:
+      chunks: [scripts.utf8_text, ...]
+      seen_keys: [renders_readme_catalog.marker_key, ...]
+      unknown_keys: [renders_readme_catalog.marker_key, ...]
+      cursor: generates-docs-data.non_negative_int
+      span?: renders_readme_catalog.Marker_Span | null
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [[scripts.utf8_text, [renders_readme_catalog.marker_key, ...]]]
+
+parses_readme_options:
+  # Module variables
+  DEFAULT_COMMAND: "generate-catalog"
+  VALID_COMMANDS: ["generate-catalog|verify-catalog", ...2]
+  VALID_OUTPUT_FORMATS: ["text|json", ...2]
+  VALID_LOG_LEVELS: ["quiet|normal|debug", ...3]
+  VALUE_OPTIONS: ["--repository-root|--target-path|--output-format|--log-level", ...4]
+  FLAG_OPTIONS: ["--simulate|--help", ...2]
+  ALL_OPTIONS: ["--repository-root|--target-path|--output-format|--log-level|--simulate|--help", ...6]
+
+  # Types and structures
+  command_name: "generate-catalog|verify-catalog"
+  output_format: "text|json"
+  log_level: "quiet|normal|debug"
+
+  Cli_Usage_Error:
+    message: scripts.diagnostic_message
+
+  Help_Requested: {}
+
+  Update_Options:
+    command: parses_readme_options.command_name
+    repository_root: scripts.path_string | null
+    target_path: scripts.path_string | null
+    is_simulated: scripts.bool
+    output_format: parses_readme_options.output_format
+    log_level: parses_readme_options.log_level
+
+  # Functions
+  help_text:
+    arguments: {}
+    variables: {}
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  suggested_token:
+    arguments:
+      raw_token: scripts.single_line_text
+      candidates: [scripts.non_empty_text, ...+]
+    variables:
+      matches: [scripts.non_empty_text, ...0..1]
+    exceptions: []
+    returns: [scripts.non_empty_text | null]
+
+  validated_choice:
+    arguments:
+      value: scripts.utf8_text
+      allowed: [scripts.non_empty_text, ...+]
+      label: scripts.non_empty_text
+    variables:
+      clean_value?: scripts.single_line_text
+      suggestion?: scripts.non_empty_text | null
+      allowed_text?: scripts.non_empty_text
+    exceptions: [parses_readme_options.Cli_Usage_Error]
+    returns: [scripts.non_empty_text]
+
+  unknown_option_error:
+    arguments:
+      raw_option: scripts.utf8_text
+    variables:
+      clean_option: scripts.single_line_text
+      suggestion?: scripts.non_empty_text | null
+    exceptions: []
+    returns: [parses_readme_options.Cli_Usage_Error]
+
+  parsed_equals_option:
+    arguments:
+      token: scripts.utf8_text
+    variables:
+      option_name: scripts.utf8_text
+      option_value: scripts.utf8_text
+    exceptions: [parses_readme_options.Cli_Usage_Error]
+    returns: [[scripts.non_empty_text, scripts.non_empty_text]]
+
+  parsed_option_pair:
+    arguments:
+      argv: [scripts.utf8_text, ...]
+      index: generates-docs-data.non_negative_int
+    variables:
+      token: scripts.utf8_text
+      option_name?: scripts.non_empty_text
+      option_value?: scripts.non_empty_text
+      next_value?: scripts.utf8_text
+    exceptions: [parses_readme_options.Cli_Usage_Error]
+    returns: [[scripts.non_empty_text, scripts.non_empty_text | null, generates-docs-data.non_negative_int]]
+
+  parsed_command_token:
+    arguments:
+      raw_token: scripts.utf8_text
+      current_command: parses_readme_options.command_name | null
+    variables:
+      clean_token: scripts.single_line_text
+      suggestion?: parses_readme_options.command_name | null
+    exceptions: [parses_readme_options.Cli_Usage_Error]
+    returns: [parses_readme_options.command_name]
+
+  applied_option:
+    arguments:
+      state: _
+      option_name: scripts.non_empty_text
+      option_value: scripts.non_empty_text | null
+    variables: {}
+    exceptions: [parses_readme_options.Help_Requested, parses_readme_options.Cli_Usage_Error]
+    returns: [null]
+
+  built_options:
+    arguments:
+      state: _
+    variables:
+      raw_command: _
+      chosen_command: parses_readme_options.command_name
+      is_simulated: scripts.bool
+      raw_root: _
+      raw_target: _
+    exceptions: [parses_readme_options.Cli_Usage_Error]
+    returns: [parses_readme_options.Update_Options]
+
+  rejected_extra_positional:
+    arguments:
+      raw_token: scripts.utf8_text
+    variables:
+      extra: scripts.single_line_text
+    exceptions: []
+    returns: [parses_readme_options.Cli_Usage_Error]
+
+  parsed_arguments:
+    arguments:
+      argv: [scripts.utf8_text, ...]
+    variables:
+      state: _
+      index: generates-docs-data.non_negative_int
+      argument?: scripts.utf8_text
+      current?: _
+      option_name?: scripts.non_empty_text
+      option_value?: scripts.non_empty_text | null
+    exceptions: [parses_readme_options.Help_Requested, parses_readme_options.Cli_Usage_Error]
+    returns: [parses_readme_options.Update_Options]
+
+updates-readme:
+  # Module variables
+  SCRIPTS_DIRECTORY: scripts.path_string
+  REPOSITORY_ROOT: scripts.path_string
+  EXIT_OK: 0..0
+  EXIT_RUNTIME_ERROR: 1..1
+  EXIT_USAGE_ERROR: 2..2
+  EXIT_VERIFICATION_FAILED: 3..3
+  EXIT_INTERRUPTED: 130..130
+
+  # Types and structures
+  semantic_exit_code: 0..3 | 130..130
+  execution_status: "updated|unchanged|simulated|verified|outdated"
+  utc_timestamp_text: '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
+
+  Update_Report:
+    command: parses_readme_options.command_name
+    target_path: renders_readme_catalog.relative_path_text
+    execution_status: updates-readme.execution_status
+    is_simulated: scripts.bool
+    has_changes: scripts.bool
+    skill_count: generates-docs-data.non_negative_int
+    rule_count: generates-docs-data.non_negative_int
+    drop_in_skill_count: generates-docs-data.non_negative_int
+    opt_in_skill_count: generates-docs-data.non_negative_int
+    replaced_markers: [renders_readme_catalog.marker_key, ...]
+    finish_time: updates-readme.utc_timestamp_text
 
   # Functions
   loaded_generator_module:
@@ -605,81 +1006,150 @@ updates-readme:
     exceptions: [generates-docs-data.runtime_error]
     returns: [_]
 
-  formatted_token_cell:
+  resolved_repository_root:
     arguments:
-      token_count: generates-docs-data.non_negative_int
-      is_estimated: scripts.bool
+      raw_root: scripts.path_string | null
     variables:
-      prefix: '~?'
-    exceptions: []
-    returns: [updates-readme.token_cell_text]
+      candidate: scripts.path_string
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.path_string]
 
-  collected_slot_values:
+  resolved_target_path:
     arguments:
+      repo_root: scripts.path_string
+      raw_target: scripts.path_string | null
       generator_module: _
     variables:
+      parsed_target?: scripts.path_string
+      candidate: scripts.path_string
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.path_string]
+
+  built_catalog_entry:
+    arguments:
+      source: generates-docs-data.source_tuple
+      cache: generates-docs-data.token_counts_cache
+      generator_module: _
       validator_module: _
+    variables:
+      relative_path: generates-docs-data.relative_source_path
+      payload: generates-docs-data.catalog_entry
+    exceptions: [validates-skills.Validation_Error]
+    returns: [renders_readme_catalog.Catalog_Entry]
+
+  collected_catalog_entries:
+    arguments:
+      repo_root: scripts.path_string
+      generator_module: _
+      validator_module: _
+    variables:
       cache: generates-docs-data.token_counts_cache
       rule_items: [generates-docs-data.source_tuple, ...]
       skill_items: [generates-docs-data.source_tuple, ...]
-      rules: generates-docs-data.catalog_entries
-      skills: generates-docs-data.catalog_entries
-      slots: updates-readme.slot_map
-      skill_lines?: [generates-docs-data.non_negative_int, ...]
-      label?: "skill|skills"
-      group_name?: "rules|skills"
-      name?: validates-skills.skill_name
+      rules: [renders_readme_catalog.Catalog_Entry, ...]
+      skills: [renders_readme_catalog.Catalog_Entry, ...]
     exceptions: [validates-skills.Validation_Error]
-    returns: [updates-readme.slot_map]
-
-  replaced_readme_text:
-    arguments:
-      readme_text: scripts.utf8_text
-      slot_values: updates-readme.slot_map
-      validator_module: _
-    variables:
-      open_count: generates-docs-data.non_negative_int
-      close_count: generates-docs-data.non_negative_int
-      matches: [_, ...]
-      seen_keys: [updates-readme.marker_key, ...]
-      unknown_keys: [updates-readme.marker_key, ...]
-      updated_text: scripts.utf8_text
-      unknown?: scripts.non_empty_text
-      missing_keys: [updates-readme.marker_key, ...]
-      missing?: scripts.non_empty_text
-    exceptions: [validates-skills.Validation_Error]
-    returns: [[scripts.utf8_text, generates-docs-data.non_negative_int]]
+    returns: [[[renders_readme_catalog.Catalog_Entry, ...], [renders_readme_catalog.Catalog_Entry, ...]]]
 
   write_text_atomically:
     arguments:
       target_path: scripts.path_string
       content: scripts.utf8_text
+      repo_root: scripts.path_string
       generator_module: _
-      validator_module: _
     variables:
       temp_path: scripts.path_string | null
-    exceptions: [validates-skills.Validation_Error]
+    exceptions: [renders_readme_catalog.Catalog_Error]
     returns: [null]
 
-  parsed_arguments:
-    arguments: {}
+  resolved_execution_outcome:
+    arguments:
+      options: parses_readme_options.Update_Options
+      has_changes: scripts.bool
     variables:
-      parser: _
+      status?: updates-readme.execution_status
+      exit_code?: updates-readme.semantic_exit_code
     exceptions: []
-    returns: [updates-readme.cli_arguments]
+    returns: [[updates-readme.execution_status, updates-readme.semantic_exit_code, scripts.bool]]
 
-  main:
+  formatted_output:
+    arguments:
+      report: updates-readme.Update_Report
+      options: parses_readme_options.Update_Options
+    variables:
+      payload?: _
+      marker_count?: generates-docs-data.non_negative_int
+    exceptions: []
+    returns: [scripts.utf8_text]
+
+  write_stdout_safely:
+    arguments:
+      content: scripts.utf8_text
+    variables:
+      devnull?: generates-docs-data.non_negative_int
+    exceptions: []
+    returns: [null]
+
+  emit_diagnostic:
+    arguments:
+      message: scripts.utf8_text
+      log_level: parses_readme_options.log_level
+      error?: _ | null
+    variables:
+      clean_message: scripts.single_line_text
+    exceptions: []
+    returns: [null]
+
+  utc_timestamp:
     arguments: {}
     variables:
-      args: updates-readme.cli_arguments
+      now: _
+    exceptions: []
+    returns: [updates-readme.utc_timestamp_text]
+
+  read_target_utf8:
+    arguments:
+      target_path: scripts.path_string
+    variables: {}
+    exceptions: [renders_readme_catalog.Catalog_Error]
+    returns: [scripts.utf8_text]
+
+  run_command:
+    arguments:
+      options: parses_readme_options.Update_Options
+    variables:
       generator_module: _
       validator_module: _
-      slot_values: updates-readme.slot_map
+      llms_module: _
+      repo_root: scripts.path_string
+      target_path: scripts.path_string
+      rules: [renders_readme_catalog.Catalog_Entry, ...]
+      skills: [renders_readme_catalog.Catalog_Entry, ...]
+      opt_in_names: [validates-skills.skill_name, ...]
+      slot_values: renders_readme_catalog.slot_map
       original_text: scripts.utf8_text
       updated_text: scripts.utf8_text
-      slot_count: generates-docs-data.non_negative_int
+      seen_keys: [renders_readme_catalog.marker_key, ...]
+      has_changes: scripts.bool
+      status: updates-readme.execution_status
+      exit_code: updates-readme.semantic_exit_code
+      should_write: scripts.bool
+      opt_in_count: generates-docs-data.non_negative_int
+      report: updates-readme.Update_Report
+    exceptions: [renders_readme_catalog.Catalog_Error, validates-skills.Validation_Error, generates-docs-data.runtime_error]
+    returns: [[updates-readme.Update_Report, updates-readme.semantic_exit_code]]
+
+  main:
+    arguments:
+      argv?: _ | null
+    variables:
+      raw_argv: [scripts.utf8_text, ...]
+      log_level: parses_readme_options.log_level
+      options?: parses_readme_options.Update_Options
+      report?: updates-readme.Update_Report
+      exit_code?: updates-readme.semantic_exit_code
     exceptions: []
-    returns: [scripts.exit_code]
+    returns: [updates-readme.semantic_exit_code]
 
 resolves-harnesses:
   # Module variables
