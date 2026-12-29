@@ -1,4 +1,4 @@
-"""Configure Hypothesis profiles and isolated repository helpers."""
+"""Configure Hypothesis profiles, generative strategies, and repo helpers."""
 
 from __future__ import annotations
 
@@ -10,14 +10,13 @@ import sys
 import types
 
 import hypothesis
+import hypothesis.strategies as st
+import parses_readme_options
+import renders_readme_catalog
 
 REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS_ROOT = REPOSITORY_ROOT / "scripts"
 TESTS_ROOT = pathlib.Path(__file__).resolve().parent
-
-for search_root in (str(SCRIPTS_ROOT), str(TESTS_ROOT)):
-    if search_root not in sys.path:
-        sys.path.insert(0, search_root)
 
 hypothesis.settings.register_profile(
     "default",
@@ -36,6 +35,118 @@ hypothesis.settings.register_profile(
     max_examples=25,
     deadline=None,
 )
+
+KEBAB_NAME_STRATEGY = st.from_regex(
+    renders_readme_catalog.NAME_PATTERN,
+    fullmatch=True,
+).filter(lambda text: len(text) <= 24)
+MARKER_KEY_STRATEGY = st.text(
+    alphabet=sorted(renders_readme_catalog.MARKER_KEY_CHARS),
+    min_size=1,
+    max_size=16,
+)
+
+
+@st.composite
+def sliced_token(draw: st.DrawFn, base: str) -> str:
+    start = draw(st.integers(min_value=0, max_value=len(base)))
+    end = draw(st.integers(min_value=start, max_value=len(base)))
+    return base[start:end]
+
+
+@st.composite
+def mutated_token(draw: st.DrawFn, base: str) -> str:
+    if not base:
+        return draw(st.text(max_size=4))
+    mutation = draw(st.integers(min_value=0, max_value=3))
+    index = draw(st.integers(min_value=0, max_value=len(base) - 1))
+    if mutation == 0:
+        return base[:index] + base[index + 1 :]
+    if mutation == 1:
+        extra = draw(st.characters(categories=("Ll", "Lu", "Nd", "Pd", "Po")))
+        return base[:index] + extra + base[index:]
+    if (mutation == 2) and (len(base) >= 2):
+        swap_index = draw(st.integers(min_value=0, max_value=len(base) - 2))
+        chars = list(base)
+        chars[swap_index], chars[swap_index + 1] = chars[swap_index + 1], chars[swap_index]
+        return "".join(chars)
+    return base[:index]
+
+
+def marker_fragment_strategy() -> st.SearchStrategy[str]:
+    open_prefix = renders_readme_catalog.OPEN_MARKER_PREFIX
+    open_suffix = renders_readme_catalog.OPEN_MARKER_SUFFIX
+    close_marker = renders_readme_catalog.CLOSE_MARKER
+    comment_open = open_prefix[:4]
+    comment_close = close_marker[-3:]
+    delimiters = (open_prefix, open_suffix, close_marker, comment_open, comment_close)
+
+    key_part = st.one_of(
+        st.sampled_from(["summary", "catalog"]),
+        MARKER_KEY_STRATEGY,
+        st.text(max_size=8),
+    )
+    open_tag = st.builds(
+        lambda key: f"{open_prefix}{key}{open_suffix}",
+        key_part,
+    )
+    partial_delimiter = st.sampled_from(delimiters).flatmap(sliced_token)
+    return st.one_of(
+        open_tag,
+        st.sampled_from(delimiters),
+        partial_delimiter,
+    )
+
+
+def hostile_text_strategy() -> st.SearchStrategy[str]:
+    hostile_chars = st.text(
+        alphabet=st.characters(categories=("Cc", "Cf", "Zl", "Zp", "Zs", "Po", "Sm")),
+        min_size=1,
+        max_size=8,
+    )
+    ansi_seq = st.from_regex(renders_readme_catalog.ANSI_ESCAPE_PATTERN, fullmatch=True)
+    ws_run = st.from_regex(renders_readme_catalog.WHITESPACE_PATTERN, fullmatch=True)
+    pipe_run = st.from_regex(renders_readme_catalog.PIPE_RUN_PATTERN, fullmatch=True)
+    fragment = st.one_of(
+        ansi_seq,
+        ws_run,
+        pipe_run,
+        marker_fragment_strategy(),
+        hostile_chars,
+        st.text(max_size=16),
+    )
+    return st.lists(fragment, min_size=0, max_size=8).map("".join)
+
+
+def cli_argv_strategy() -> st.SearchStrategy[list[str]]:
+    canonical_tokens = (
+        parses_readme_options.VALID_COMMANDS
+        + parses_readme_options.ALL_OPTIONS
+        + parses_readme_options.VALID_OUTPUT_FORMATS
+        + parses_readme_options.VALID_LOG_LEVELS
+        + ("--",)
+    )
+    short_flag = st.characters(categories=("Ll", "Lu")).map(lambda ch: f"-{ch}")
+    option_equals = st.builds(
+        lambda opt, val: f"{opt}={val}",
+        st.sampled_from(parses_readme_options.ALL_OPTIONS),
+        st.one_of(
+            st.sampled_from(
+                parses_readme_options.VALID_OUTPUT_FORMATS
+                + parses_readme_options.VALID_LOG_LEVELS
+            ),
+            st.text(max_size=12),
+        ),
+    )
+    mutated_canonical = st.sampled_from(canonical_tokens).flatmap(mutated_token)
+    token = st.one_of(
+        st.sampled_from(canonical_tokens),
+        short_flag,
+        option_equals,
+        mutated_canonical,
+        hostile_text_strategy(),
+    )
+    return st.lists(token, max_size=8)
 
 
 def created_sample_repo(

@@ -26,36 +26,6 @@ FORBIDDEN_DIAGNOSTIC_PATTERN = re.compile(
 )
 TOKEN_CELL_PATTERN = re.compile(r"^~?[0-9]{1,3}(?:,[0-9]{3})*$")
 TIMESTAMP_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
-KEBAB_NAME_STRATEGY = st.from_regex(
-    r"\A[a-z][a-z0-9]{0,7}(?:-[a-z0-9]{1,6}){0,2}\Z",
-    fullmatch=True,
-)
-MARKER_KEY_STRATEGY = st.from_regex(r"\A[a-z0-9][a-z0-9._-]{0,15}\Z", fullmatch=True)
-HOSTILE_FRAGMENTS = st.sampled_from([
-    "|",
-    "\\|",
-    "\\\\|",
-    "<!--",
-    "-->",
-    "<!-->",
-    "<!-- auto:summary -->",
-    "<!-- /auto -->",
-    "\x1b[31mred\x1b[0m",
-    "\x1b]0;title\x07",
-    "\x00",
-    "\n",
-    "\r\n",
-    "\u2028",
-    "\u2029",
-    "\x85",
-    "plain text",
-    "`code`",
-])
-HOSTILE_TEXT_STRATEGY = st.lists(
-    st.one_of(HOSTILE_FRAGMENTS, st.text(max_size=16)),
-    min_size=0,
-    max_size=8,
-).map("".join)
 SAFE_PROSE_STRATEGY = st.text(max_size=40).filter(
     lambda text: (
         (renders_readme_catalog.OPEN_MARKER_PREFIX not in text)
@@ -109,9 +79,9 @@ def catalog_entries_strategy(
     kind: str,
 ) -> st.SearchStrategy[list[renders_readme_catalog.Catalog_Entry]]:
     name_pool = (
-        st.one_of(st.just("align-contracts"), KEBAB_NAME_STRATEGY)
+        st.one_of(st.just("align-contracts"), test_conftest.KEBAB_NAME_STRATEGY)
         if (kind == "skills")
-        else KEBAB_NAME_STRATEGY
+        else test_conftest.KEBAB_NAME_STRATEGY
     )
 
     @st.composite
@@ -121,7 +91,7 @@ def catalog_entries_strategy(
         for name in names:
             raw_desc = draw(
                 st.one_of(
-                    HOSTILE_TEXT_STRATEGY,
+                    test_conftest.hostile_text_strategy(),
                     st.text(
                         alphabet=st.characters(min_codepoint=32, max_codepoint=126),
                         min_size=1,
@@ -145,7 +115,7 @@ def catalog_entries_strategy(
     return build_list()
 
 
-@hypothesis.given(raw_text=HOSTILE_TEXT_STRATEGY)
+@hypothesis.given(raw_text=test_conftest.hostile_text_strategy())
 def test_escaped_table_cell_invariants_and_idempotence(raw_text: str) -> None:
     try:
         escaped = renders_readme_catalog.escaped_table_cell(raw_text)
@@ -225,7 +195,7 @@ def test_rendered_catalog_and_summary_invariants(
 
 @hypothesis.given(
     slot_items=st.lists(
-        st.tuples(MARKER_KEY_STRATEGY, SAFE_PROSE_STRATEGY),
+        st.tuples(test_conftest.MARKER_KEY_STRATEGY, SAFE_PROSE_STRATEGY),
         min_size=1,
         max_size=5,
         unique_by=lambda pair: pair[0],
@@ -265,7 +235,7 @@ def test_replaced_readme_text_is_idempotent_and_preserves_prose(
 @hypothesis.given(
     prefix=SAFE_PROSE_STRATEGY,
     suffix=SAFE_PROSE_STRATEGY,
-    key=MARKER_KEY_STRATEGY,
+    key=test_conftest.MARKER_KEY_STRATEGY,
     defect=st.sampled_from(["stray_close", "unclosed_open", "nested_open", "bad_key", "duplicate"]),
 )
 def test_replaced_readme_text_rejects_malformed_markers(
@@ -294,35 +264,7 @@ def test_replaced_readme_text_rejects_malformed_markers(
     assert_clean_diagnostic(str(exc_info.value))
 
 
-@hypothesis.given(
-    argv=st.lists(
-        st.one_of(
-            st.sampled_from([
-                "generate-catalog",
-                "verify-catalog",
-                "--simulate",
-                "--help",
-                "--output-format",
-                "--output-format=json",
-                "--output-format=text",
-                "--log-level",
-                "--log-level=debug",
-                "--log-level=quiet",
-                "--target-path",
-                "--repository-root",
-                "--",
-                "-h",
-                "-o",
-                "--simulat",
-                "generat-catalog",
-                "README.md",
-                "bogus",
-            ]),
-            HOSTILE_TEXT_STRATEGY,
-        ),
-        max_size=8,
-    )
-)
+@hypothesis.given(argv=test_conftest.cli_argv_strategy())
 def test_parsed_arguments_enforces_cli_invariants(argv: list[str]) -> None:
     try:
         options = parses_readme_options.parsed_arguments(argv)
@@ -349,19 +291,19 @@ def test_parsed_arguments_enforces_cli_invariants(argv: list[str]) -> None:
 @hypothesis.settings(max_examples=15, deadline=None)
 @hypothesis.given(
     skill_names=st.lists(
-        st.one_of(st.just("align-contracts"), KEBAB_NAME_STRATEGY),
+        st.one_of(st.just("align-contracts"), test_conftest.KEBAB_NAME_STRATEGY),
         min_size=0,
         max_size=3,
         unique=True,
     ),
-    rule_names=st.lists(KEBAB_NAME_STRATEGY, min_size=0, max_size=3, unique=True),
+    rule_names=st.lists(test_conftest.KEBAB_NAME_STRATEGY, min_size=0, max_size=3, unique=True),
     desc_suffix=st.text(
         alphabet=st.characters(min_codepoint=33, max_codepoint=125, exclude_characters="\"'"),
         min_size=1,
         max_size=24,
     ),
-    output_format=st.sampled_from(["text", "json"]),
-    log_level=st.sampled_from(["quiet", "normal", "debug"]),
+    output_format=st.sampled_from(parses_readme_options.VALID_OUTPUT_FORMATS),
+    log_level=st.sampled_from(parses_readme_options.VALID_LOG_LEVELS),
 )
 def test_cli_end_to_end_generate_simulate_verify_and_json_contract(
     skill_names: list[str],
@@ -460,7 +402,7 @@ def test_cli_end_to_end_generate_simulate_verify_and_json_contract(
         "symlink_repo",
         "broken_pipe",
     ]),
-    log_level=st.sampled_from(["quiet", "normal", "debug"]),
+    log_level=st.sampled_from(parses_readme_options.VALID_LOG_LEVELS),
 )
 def test_cli_security_boundaries_and_broken_pipe(
     attack: str,

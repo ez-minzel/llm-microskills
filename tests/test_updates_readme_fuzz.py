@@ -8,6 +8,7 @@ import signal
 import subprocess
 import time
 
+import conftest as test_conftest
 import hypothesis
 import hypothesis.strategies as st
 import parses_readme_options
@@ -19,39 +20,6 @@ HYPOFUZZ_SETTINGS = hypothesis.settings(
     max_examples=80,
     deadline=None,
 )
-MARKER_TOKENS = (
-    "<!-- auto:summary -->",
-    "<!-- auto:catalog -->",
-    "<!-- auto:bad! -->",
-    "<!-- auto: -->",
-    "<!-- /auto -->",
-    "<!-- auto:",
-    " -->",
-    "|",
-    "\\|",
-    "\\\\|",
-    "\x1b[31m",
-    "\x00",
-    "\n",
-)
-CLI_TOKENS = (
-    "generate-catalog",
-    "verify-catalog",
-    "--simulate",
-    "--help",
-    "--output-format",
-    "--output-format=json",
-    "--output-format=text",
-    "--log-level",
-    "--log-level=debug",
-    "--target-path",
-    "--repository-root",
-    "--",
-    "-h",
-    "-o",
-    "--simulat",
-    "generat-catalog",
-)
 
 
 def assert_clean_diagnostic(message: str) -> None:
@@ -61,12 +29,7 @@ def assert_clean_diagnostic(message: str) -> None:
 
 
 @HYPOFUZZ_SETTINGS
-@hypothesis.given(
-    raw_text=st.lists(
-        st.one_of(st.sampled_from(MARKER_TOKENS), st.text(max_size=12)),
-        max_size=8,
-    ).map("".join)
-)
+@hypothesis.given(raw_text=test_conftest.hostile_text_strategy())
 def test_hypofuzz_table_escaping_oracle(raw_text: str) -> None:
     try:
         escaped = renders_readme_catalog.escaped_table_cell(raw_text)
@@ -83,10 +46,7 @@ def test_hypofuzz_table_escaping_oracle(raw_text: str) -> None:
 
 @HYPOFUZZ_SETTINGS
 @hypothesis.given(
-    readme_text=st.lists(
-        st.one_of(st.sampled_from(MARKER_TOKENS), st.text(max_size=12)),
-        max_size=10,
-    ).map("".join),
+    readme_text=test_conftest.hostile_text_strategy(),
     summary_body=st.text(max_size=24),
     catalog_body=st.text(max_size=24),
 )
@@ -109,12 +69,7 @@ def test_hypofuzz_marker_replacement_oracle(
 
 
 @HYPOFUZZ_SETTINGS
-@hypothesis.given(
-    argv=st.lists(
-        st.one_of(st.sampled_from(CLI_TOKENS), st.text(max_size=16)),
-        max_size=8,
-    )
-)
+@hypothesis.given(argv=test_conftest.cli_argv_strategy())
 def test_hypofuzz_cli_parser_oracle(argv: list[str]) -> None:
     try:
         options = parses_readme_options.parsed_arguments(argv)

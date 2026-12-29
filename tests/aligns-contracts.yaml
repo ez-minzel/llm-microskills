@@ -9,6 +9,68 @@ conftest:
   REPOSITORY_ROOT: tests.path_string
   SCRIPTS_ROOT: tests.path_string
   TESTS_ROOT: tests.path_string
+  KEBAB_NAME_STRATEGY: _
+  MARKER_KEY_STRATEGY: _
+
+  sliced_token:
+    arguments:
+      draw: _
+      base: tests.utf8_text
+    variables:
+      start: tests.non_negative_int
+      end: tests.non_negative_int
+    exceptions: []
+    returns: [tests.utf8_text]
+
+  mutated_token:
+    arguments:
+      draw: _
+      base: tests.utf8_text
+    variables:
+      mutation?: 0..3
+      index?: tests.non_negative_int
+      extra?: tests.utf8_text
+      swap_index?: tests.non_negative_int
+      chars?: [tests.utf8_text, ...]
+    exceptions: []
+    returns: [tests.utf8_text]
+
+  marker_fragment_strategy:
+    arguments: {}
+    variables:
+      open_prefix: tests.utf8_text
+      open_suffix: tests.utf8_text
+      close_marker: tests.utf8_text
+      comment_open: tests.utf8_text
+      comment_close: tests.utf8_text
+      delimiters: [tests.utf8_text, ...5]
+      key_part: _
+      open_tag: _
+      partial_delimiter: _
+    exceptions: []
+    returns: [_]
+
+  hostile_text_strategy:
+    arguments: {}
+    variables:
+      hostile_chars: _
+      ansi_seq: _
+      ws_run: _
+      pipe_run: _
+      fragment: _
+    exceptions: []
+    returns: [_]
+
+  cli_argv_strategy:
+    arguments: {}
+    variables:
+      canonical_tokens: [tests.utf8_text, ...+]
+      short_flag: _
+      option_equals: _
+      mutated_canonical: _
+      token: _
+    exceptions: []
+    returns: [_]
 
   created_sample_repo:
     arguments:
@@ -107,8 +169,6 @@ test_quality_gates:
 test_updates_readme_fuzz:
   DIAGNOSTIC_PATTERN: _
   HYPOFUZZ_SETTINGS: _
-  MARKER_TOKENS: [tests.utf8_text, ...13]
-  CLI_TOKENS: [tests.utf8_text, ...16]
 
   assert_clean_diagnostic:
     arguments:
