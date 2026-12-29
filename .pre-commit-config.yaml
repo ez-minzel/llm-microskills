@@ -1,0 +1,50 @@
+repos:
+  - repo: local
+    hooks:
+      - id: validate-skills
+        name: Validate microskill manifests
+        entry: python3 scripts/validates-skills.py
+        language: system
+        pass_filenames: false
+
+      - id: verify-readme-catalog
+        name: Verify README auto-generated catalog
+        entry: python3 scripts/updates-readme.py verify-catalog
+        language: system
+        pass_filenames: false
+
+      - id: ruff-check
+        name: Run Ruff linter and security rules
+        entry: ruff check scripts tests
+        language: system
+        pass_filenames: false
+
+      - id: pyright
+        name: Run Pyright type checker
+        entry: pyright
+        language: system
+        pass_filenames: false
+
+      - id: bandit
+        name: Run Bandit security analyzer
+        entry: bandit -c pyproject.toml -q -r scripts
+        language: system
+        pass_filenames: false
+
+      - id: vulture
+        name: Run Vulture dead-code check
+        entry: vulture
+        language: system
+        pass_filenames: false
+
+      - id: pip-audit
+        name: Audit locked dev dependencies with pip-audit
+        entry: pip-audit -r requirements-dev.txt --require-hashes --disable-pip --strict
+        language: system
+        pass_filenames: false
+
+      - id: bash-syntax
+        name: Check Bash installer syntax
+        entry: bash -n scripts/installs-skills.sh scripts/resolves-harnesses.sh
+        language: system
+        pass_filenames: false

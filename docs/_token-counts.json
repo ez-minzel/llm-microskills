@@ -4,6 +4,10 @@
       "sha256": "254732b092b432958a0dd72d449d1aeef993016597eda7243354fe991d826984",
       "tokens": 389
     },
+    "rules/manage-context-stack.md": {
+      "sha256": "c1bd7a69b21756eaf77f966b7dfcb2cd937eeb7bc9f81bc1d09c5d37a9bdee42",
+      "tokens": 727
+    },
     "skills/align-contracts/SKILL.md": {
       "sha256": "3e87a94a454dbdc9d290e0870553e1952bbb50cabdb93f0d4d05f32696c35d87",
       "tokens": 725

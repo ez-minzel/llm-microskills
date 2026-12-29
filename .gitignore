@@ -1,4 +1,6 @@
+.agents/
 docs/_data/
+.hypothesis/
 .pytest_cache/
 __pycache__/
 *.pyc

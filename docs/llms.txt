@@ -1,6 +1,6 @@
 # LLM Microskills
 
-> Plain-Markdown skills and rules for coding harnesses: 8 Agent Skills (204 lines total, 12–39 each) and 1 always-on rule (27 lines). Each microskill targets one documented failure mode, states when to skip, and stays auditable in seconds. Licensed under Apache-2.0.
+> Plain-Markdown skills and rules for coding harnesses: 8 Agent Skills (204 lines total, 12–39 each) and 2 always-on rules (78 lines). Each microskill targets one documented failure mode, states when to skip, and stays auditable in seconds. Licensed under Apache-2.0.
 
 Token counts are cached in `docs/_token-counts.json` from the Gemini `countTokens` API (`gemini-helium`); counts vary by model.
 
@@ -34,10 +34,11 @@ Install separately only if your repository adopts per-folder static contract fil
 
 - [align-contracts](https://github.com/ez-minzel/llm-microskills/blob/main/skills/align-contracts/SKILL.md) (36 lines, 725 tokens): Require agents to read, create, and revise `aligns-contracts.yaml` in every code folder. Activate before exploring or editing code and after changes; skip non-code folders (e.g., docs, static assets).
 
-## Always-on rule (1 rule)
+## Always-on rules (2 rules)
 
 Always-on rules load every session; skills load only when invoked.
 
+- [manage-context-stack](https://github.com/ez-minzel/llm-microskills/blob/main/rules/manage-context-stack.md) (51 lines, 727 tokens): Track tasks, prerequisites, and searchable post-mortems in ./agents/context.db (SQLite LIFO stack with FTS5). Skip raw chat history.
 - [check-process-rules](https://github.com/ez-minzel/llm-microskills/blob/main/rules/check-process-rules.md) (27 lines, 389 tokens): Extract explicit process rules from prompts, active SKILL.md files, AGENTS.md/CLAUDE.md, specs, and system instructions into a testable checklist; verify each rule with observable evidence before irreversible actions and at completion.
 
 ## Documentation
