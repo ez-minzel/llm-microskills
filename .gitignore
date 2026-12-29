@@ -1,3 +1,4 @@
+.agents/
 docs/_data/
 .hypothesis/
 .pytest_cache/
